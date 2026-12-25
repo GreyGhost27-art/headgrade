@@ -5,7 +5,7 @@ const clean = (text: string) => text.replace(/\s+/g, " ").trim();
 
 export function parsePage(html: string): Page {
   const page: Page = {
-    lang: undefined,
+    lang: undefined,    charset: undefined,
     titles: [],
     meta: new Map(),
     canonicals: [],
@@ -39,8 +39,8 @@ export function parsePage(html: string): Page {
         else if (name === "meta") {
           // One tag can carry both, such as name="description" with
           // property="og:description".
-          const keys = [attrs.name, attrs.property]
-            .map((key) => key?.trim().toLowerCase())
+          page.charset ??= attrs.charset?.trim() || (/charset=([^;\s]+)/i.exec(attrs.content ?? "")?.[1]);        const keys = [attrs.name, attrs.property]
+            [attrs.name, attrs.property].map((key) => key?.trim().toLowerCase())
             .filter((key) => key !== undefined && key !== "");
           for (const key of new Set(keys as string[])) {
             const values = page.meta.get(key) ?? [];
