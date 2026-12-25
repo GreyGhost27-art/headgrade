@@ -199,8 +199,8 @@ function snippet({ meta }: Page, { robotsHeader }: Source): Result | undefined {
       const token = part.trim().toLowerCase();
       const scoped = /^([a-z][a-z0-9_-]*):\s*(.+)$/.exec(token);
       if (scoped && !token.startsWith("max-snippet:")) {
-        scope = scoped[1];
-        if (scope === "googlebot") values.push(scoped[2]);
+        scope = scoped[1] ?? "";
+        if (scope === "googlebot") values.push(scoped[2] ?? "");
       } else if (!scope || scope === "googlebot") values.push(token);
     }
   }
