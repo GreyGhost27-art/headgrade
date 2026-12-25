@@ -16,18 +16,21 @@ const HELP = `headgrade: grade a page's meta tags, link preview, structured data
 and crawler access
 
 Usage
-  headgrade <url or HTML file>
+  headgrade [options] <url or HTML file>
 
 Options
+  --json         Print the result as JSON
+  --min-score N  Exit with code 1 if the score is below N (0 to 100)
   -h, --help     Show this help
   -v, --version  Show the version
 
 Examples
   headgrade https://example.com
-  headgrade dist/index.html
+  headgrade --min-score 80 dist/index.html
 
 Exit codes
-  0  The page was graded
+  0  The page was graded, and met --min-score if you set it
+  1  The score is below --min-score
   2  The page could not be loaded, or the command was wrong
 `;
 
@@ -62,6 +65,8 @@ async function main(): Promise<number> {
       options: {
         help: { type: "boolean", short: "h" },
         version: { type: "boolean", short: "v" },
+        json: { type: "boolean" },
+        "min-score": { type: "string" },
       },
     });
     if (values.help) {
@@ -75,6 +80,14 @@ async function main(): Promise<number> {
     const [target, ...extra] = positionals;
     if (!target || extra.length > 0) {
       process.stderr.write(`headgrade: give one URL or HTML file\n\n${HELP}`);
+      return 2;
+    }
+    const minText = values["min-score"];
+    const minimum = minText === undefined ? undefined : Number(minText);
+    if (minimum !== undefined && (!/^\d{1,3}$/.test(minText!) || minimum > 100)) {
+      process.stderr.write(
+        "headgrade: --min-score must be a whole number from 0 to 100\n",
+      );
       return 2;
     }
     const source = await load(target);
@@ -96,19 +109,38 @@ async function main(): Promise<number> {
       ...checkStructured(page),
       ...crawlers,
     ];
-    const paint = painter(useColor());
-    const card = preview(page, source, image, paint);
-    process.stdout.write(
-      report(source.label, score(findings), findings, paint, card),
-    );
-    return 0;
+    const points = score(findings);
+    const passed = minimum === undefined || points >= minimum;
+    if (values.json) {
+      const result = {
+        version: version(),
+        target,
+        url: url ?? null,
+        score: points,
+        ...(minimum !== undefined && { passed }),
+        findings,
+      };
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    } else {
+      const paint = painter(useColor());
+      const card = preview(page, source, image, paint);
+      process.stdout.write(report(source.label, points, findings, paint, card));
+    }
+    if (!passed) {
+      process.stderr.write(
+        `headgrade: ${points} is below the minimum of ${minimum}\n`,
+      );
+    }
+    return passed ? 0 : 1;
   } catch (error) {
     const { code, message } = error as NodeJS.ErrnoException;
     if (error instanceof LoadError || code?.startsWith("ERR_PARSE_ARGS")) {
       process.stderr.write(`headgrade: ${message}\n`);
       return 2;
     }
-    throw error;
+    // Node would exit with 1 here, which means "below --min-score".
+    process.stderr.write(`headgrade: unexpected error\n${(error as Error).stack}\n`);
+    return 2;
   }
 }
 

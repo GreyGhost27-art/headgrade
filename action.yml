@@ -1,0 +1,34 @@
+name: Headgrade
+description: Grade a page's meta tags, link preview, structured data and crawler access, and fail the job below a minimum score.
+author: Grey
+branding:
+  icon: check-circle
+  color: green
+inputs:
+  target:
+    description: URL or HTML file to grade
+    required: true
+  min-score:
+    description: Fail the job if the score is below this number, from 0 to 100
+    default: "0"
+outputs:
+  score:
+    description: Score from 0 to 100. Empty if the page could not be graded.
+    value: ${{ steps.grade.outputs.score }}
+runs:
+  using: composite
+  steps:
+    - name: Build Headgrade
+      shell: bash
+      run: |
+        cd "$GITHUB_ACTION_PATH"
+        npm ci --ignore-scripts --no-audit --no-fund
+        npm run --silent build
+    - name: Grade the page
+      id: grade
+      shell: bash
+      # Inputs go through the environment so they cannot run as shell code.
+      env:
+        TARGET: ${{ inputs.target }}
+        MIN_SCORE: ${{ inputs.min-score }}
+      run: bash "$GITHUB_ACTION_PATH/action.sh"

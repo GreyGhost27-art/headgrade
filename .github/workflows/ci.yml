@@ -19,3 +19,30 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Good page
+        id: good
+        uses: ./
+        with:
+          target: test/fixtures/good.html
+          min-score: 100
+      - name: Poor page
+        id: poor
+        continue-on-error: true
+        uses: ./
+        with:
+          target: test/fixtures/poor.html
+          min-score: 80
+      - name: Check that one passed and one failed
+        env:
+          GOOD_SCORE: ${{ steps.good.outputs.score }}
+          POOR_SCORE: ${{ steps.poor.outputs.score }}
+          POOR_OUTCOME: ${{ steps.poor.outcome }}
+        run: |
+          echo "good=$GOOD_SCORE poor=$POOR_SCORE ($POOR_OUTCOME)"
+          test "$GOOD_SCORE" = 100
+          test "$POOR_SCORE" -lt 80
+          test "$POOR_OUTCOME" = failure
