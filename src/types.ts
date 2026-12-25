@@ -19,6 +19,8 @@ export interface Page {
   meta: Map<string, string[]>;
   canonicals: string[];
   h1s: string[];
+  /** Text of each JSON-LD script. */
+  jsonLd: string[];
 }
 
 export interface Source {
@@ -36,3 +38,9 @@ export type ImageResult =
   | { state: "loaded"; size: ImageSize | undefined }
   | { state: "failed"; reason: string }
   | { state: "skipped" };
+
+/** A text file at the site root, such as robots.txt. */
+export type SiteFile =
+  | { state: "found"; text: string }
+  | { state: "missing" }
+  | { state: "unavailable"; reason: string };

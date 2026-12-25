@@ -1,8 +1,16 @@
 import { readFile } from "node:fs/promises";
 import { imageSize } from "./image.js";
-import type { ImageResult, Source } from "./types.js";
+import type { ImageResult, SiteFile, Source } from "./types.js";
 
-export class LoadError extends Error {}
+export class LoadError extends Error {
+  /** HTTP status, when the server answered with an error. */
+  status: number | undefined;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+  }
+}
 
 export interface LoadOptions {
   timeoutMs?: number;
@@ -34,7 +42,7 @@ async function download(
     const type = response.headers.get("content-type") ?? "";
     if (!response.ok) {
       await response.body?.cancel();
-      throw new LoadError(`${url} returned HTTP ${response.status}`);
+      throw new LoadError(`${url} returned HTTP ${response.status}`, response.status);
     }
     if (expected && type && !expected.type.test(type)) {
       await response.body?.cancel();
@@ -85,6 +93,28 @@ export async function loadImage(
   } catch (error) {
     if (!(error instanceof LoadError)) throw error;
     return { state: "failed", reason: error.message };
+  }
+}
+
+/** Load robots.txt or llms.txt from the root of the page's site. */
+export async function loadSiteFile(
+  name: string,
+  pageUrl: string,
+  options: LoadOptions = {},
+): Promise<SiteFile> {
+  try {
+    const url = new URL(`/${name}`, pageUrl).href;
+    const { bytes, type } = await download(url, "text/plain,*/*;q=0.8", options);
+    // Many sites answer every unknown address with their home page.
+    if (/text\/html/i.test(type)) return { state: "missing" };
+    return { state: "found", text: new TextDecoder().decode(bytes) };
+  } catch (error) {
+    if (!(error instanceof LoadError)) throw error;
+    const { status, message } = error;
+    // A 4xx means there is no file. 429 is a rate limit, not an answer.
+    return status && status >= 400 && status < 500 && status !== 429
+      ? { state: "missing" }
+      : { state: "unavailable", reason: message };
   }
 }
 

@@ -2,7 +2,7 @@
 
 Grade any page's meta tags, link previews, structured data and AI crawler access from the command line.
 
-> **In development.** Only the basic and social checks work so far, and the package is not on npm.
+> **In development.** The package is not on npm yet, and JSON output and the GitHub Action are still to come.
 
 ## Try it
 
@@ -23,13 +23,16 @@ A pass earns all of a check's points, a warning earns half and a failure earns n
 | Page can be indexed | 30 |
 | Title | 20 |
 | Preview image (`og:image`) | 20 |
+| robots.txt allows Googlebot | 20 |
 | Description | 15 |
 | Canonical URL | 10 |
 | Mobile viewport | 10 |
 | H1 heading | 10 |
+| JSON-LD is valid JSON | 10 |
 | Social title (`og:title`) | 10 |
 | Social description (`og:description`) | 10 |
 | Page language | 5 |
+| JSON-LD has a schema.org context and type | 5 |
 | Social URL (`og:url`) | 5 |
 | X card type (`twitter:card`) | 5 |
 
@@ -39,10 +42,18 @@ The link preview is an approximation. Each app draws its own. For a local file, 
 
 Headgrade reads the HTML the server sends. It does not run JavaScript, so tags added in the browser are not seen.
 
-## Planned
+## AI crawlers
 
-- **Structured data:** JSON-LD that parses and names its type
-- **AI access:** which AI search and training crawlers robots.txt allows
+Headgrade reports which AI crawlers robots.txt allows. This never affects the score, because blocking them is a choice.
+
+| Purpose | Crawlers | Documentation |
+|---|---|---|
+| AI search | OAI-SearchBot, Claude-SearchBot, PerplexityBot | [OpenAI](https://developers.openai.com/api/docs/bots), [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler), [Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) |
+| AI training | GPTBot, ClaudeBot, Google-Extended | [OpenAI](https://developers.openai.com/api/docs/bots), [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler), [Google](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers) |
+
+Google-Extended also covers some uses of your content in Gemini answers. It does not affect Google Search.
+
+Only robots.txt is read. A firewall or CDN can still block a crawler that robots.txt allows. Crawler checks are skipped for local files.
 
 ## Development
 

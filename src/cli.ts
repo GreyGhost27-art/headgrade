@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { load, loadImage, LoadError } from "./fetch.js";
+import { load, loadImage, loadSiteFile, LoadError } from "./fetch.js";
 import { parsePage } from "./parse.js";
 import { firstMeta, preview } from "./preview.js";
 import { painter, report } from "./report.js";
 import { checkBasics } from "./rules/basics.js";
+import { checkCrawlers } from "./rules/crawlers.js";
 import { checkSocial } from "./rules/social.js";
+import { checkStructured } from "./rules/structured.js";
 import { score } from "./score.js";
 import type { ImageResult, Page, Source } from "./types.js";
 
-const HELP = `headgrade: grade a page's meta tags and link preview from the command line
+const HELP = `headgrade: grade a page's meta tags, link preview, structured data
+and crawler access
 
 Usage
   headgrade <url or HTML file>
@@ -76,8 +79,23 @@ async function main(): Promise<number> {
     }
     const source = await load(target);
     const page = parsePage(source.html);
-    const image = await previewImage(page, source);
-    const findings = [...checkBasics(page, source), ...checkSocial(page, image)];
+    const { url } = source;
+    const [image, crawlers] = await Promise.all([
+      previewImage(page, source),
+      // A local file has no site, so it has no robots.txt to check.
+      url
+        ? Promise.all([
+            loadSiteFile("robots.txt", url),
+            loadSiteFile("llms.txt", url),
+          ]).then(([robots, llms]) => checkCrawlers(url, robots, llms))
+        : [],
+    ]);
+    const findings = [
+      ...checkBasics(page, source),
+      ...checkSocial(page, image),
+      ...checkStructured(page),
+      ...crawlers,
+    ];
     const paint = painter(useColor());
     const card = preview(page, source, image, paint);
     process.stdout.write(
