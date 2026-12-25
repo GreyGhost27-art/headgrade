@@ -100,6 +100,16 @@ function lang(page: Page): Result {
   ];
 }
 
+function charset({ charset }: Page): Result {
+  return charset
+    ? ["pass", `Character set is declared (${charset})`]
+    : [
+        "warn",
+        "No character set in the HTML; the server may still send one in the Content-Type header",
+        'Add <meta charset="utf-8"> at the start of the <head>.',
+      ];
+}
+
 function hreflang({ alternates }: Page): Result | undefined {
   if (!alternates.length) return;
   for (const { lang, href } of alternates) {
@@ -185,6 +195,7 @@ const RULES: [id: string, weight: number, check: (page: Page, source: Source) =>
   ["description", 15, description],
   ["canonical", 10, canonical],
   ["lang", 5, lang],
+  ["charset", 5, charset],
   ["hreflang", 5, hreflang],
   ["viewport", 10, viewport],
   ["h1", 10, h1],

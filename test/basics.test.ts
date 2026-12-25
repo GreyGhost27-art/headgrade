@@ -8,6 +8,7 @@ import type { Source, Status } from "../src/types.js";
 
 const GOOD = {
   lang: ' lang="en"',
+  charset: '<meta charset="utf-8">',
   title: "<title>A clear example page title</title>",
   description: `<meta name="description" content="${"a".repeat(100)}">`,
   canonical: '<link rel="canonical" href="https://example.com/">',
@@ -19,7 +20,7 @@ const GOOD = {
 
 function check(parts: Partial<typeof GOOD> = {}, source: Partial<Source> = {}) {
   const p = { ...GOOD, ...parts };
-  const html = `<!doctype html><html${p.lang}><head>${p.title}${p.description}${p.canonical}${p.favicon}${p.viewport}${p.extra}</head><body>${p.h1}</body></html>`;
+  const html = `<!doctype html><html${p.lang}><head>${p.charset}${p.title}${p.description}${p.canonical}${p.favicon}${p.viewport}${p.extra}</head><body>${p.h1}</body></html>`;
   return checkBasics(parsePage(html), {
     url: "https://example.com/",
     label: "",
@@ -60,6 +61,10 @@ const cases: [string, string, Status, Partial<typeof GOOD>, Partial<Source>?][] 
   ["empty alternate language", "hreflang", "warn", { extra: '<link rel="alternate" hreflang href="https://example.com/">' }],
   ["alternate without a destination", "hreflang", "warn", { extra: '<link rel="alternate" hreflang="de">' }],
   ["non-web alternate destination", "hreflang", "warn", { extra: '<link rel="alternate" hreflang="de" href="mailto:de@example.com">' }],
+  ["missing charset", "charset", "warn", { charset: "" }],
+  ["empty charset", "charset", "warn", { charset: '<meta charset=" ">' }],
+  ["http-equiv charset", "charset", "pass", { charset: '<meta http-equiv="Content-Type" content="text/html; charset=utf-8">' }],
+  ["charset in another tag", "charset", "warn", { charset: '<meta name="keywords" content="charset=utf-8">' }],
   ["missing viewport", "viewport", "fail", { viewport: "" }],
   ["viewport with only initial-scale", "viewport", "pass", { viewport: '<meta name="viewport" content="initial-scale=1">' }],
   ["zoom blocked", "viewport", "warn", { viewport: '<meta name="viewport" content="width=device-width, user-scalable=no">' }],

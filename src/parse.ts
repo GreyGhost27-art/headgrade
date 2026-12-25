@@ -6,6 +6,7 @@ const clean = (text: string) => text.replace(/\s+/g, " ").trim();
 export function parsePage(html: string): Page {
   const page: Page = {
     lang: undefined,
+    charset: undefined,
     titles: [],
     meta: new Map(),
     canonicals: [],
@@ -38,6 +39,11 @@ export function parsePage(html: string): Page {
         }
         else if (name === "img" && h1 !== undefined) h1 += ` ${attrs.alt ?? ""} `;
         else if (name === "meta") {
+          const contentType =
+            attrs["http-equiv"]?.trim().toLowerCase() === "content-type"
+              ? /charset\s*=\s*["']?([^\s;"']+)/i.exec(attrs.content ?? "")?.[1]
+              : undefined;
+          page.charset ??= attrs.charset?.trim() || contentType;
           // One tag can carry both, such as name="description" with
           // property="og:description".
           const keys = [attrs.name, attrs.property]
