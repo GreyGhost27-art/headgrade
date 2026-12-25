@@ -41,7 +41,7 @@ function ogImage(page: Page, image: ImageResult | undefined): Result {
     ];
   }
   if (!image || image.state === "skipped") {
-    return ["pass", "Preview image is set (not loaded for a local file)"];
+    return ["pass", "Preview image is set (not loaded)"];
   }
   if (image.state === "failed") {
     return ["fail", `Preview image did not load: ${image.reason}`, "Check that the image is public."];
@@ -81,7 +81,7 @@ function ogImageAlt(page: Page): Result | undefined {
   if (!firstMeta(page, "og:image", "og:image:url", "og:image:secure_url")) {
     return undefined;
   }
-  if (firstMeta(page, "og:image:alt")) {
+  if (firstMeta(page, "og:image:alt", "twitter:image:alt")) {
     return ["pass", "Preview image alt text is set"];
   }
   return [
@@ -97,9 +97,18 @@ function ogUrl(page: Page): Result {
     return ["warn", "No og:url", 'Add <meta property="og:url" content="https://...">.'];
   }
   const canonical = page.canonicals[0];
-  const norm = (u: string) => { try { const x = new URL(u); x.hash = ""; x.pathname = x.pathname.replace(/\/$/, "") || "/"; return x.href; } catch { return u; } };
-  if (isWebUrl(address) && canonical && norm(canonical) !== norm(address))
-    return ["warn", `og:url (${address}) does not match the canonical URL (${canonical})`, "Make og:url and the canonical link the same URL."];
+  if (
+    canonical &&
+    isWebUrl(address) &&
+    isWebUrl(canonical) &&
+    new URL(address).href !== new URL(canonical).href
+  ) {
+    return [
+      "warn",
+      `og:url (${address}) does not match the canonical URL (${canonical})`,
+      "Make og:url and the canonical link the same URL.",
+    ];
+  }
   return isWebUrl(address)
     ? ["pass", "Social URL is set"]
     : [
