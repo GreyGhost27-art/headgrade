@@ -46,7 +46,7 @@ test("--batch writes one result per page, in order", () => {
 });
 
 test("--batch takes no other options", () => {
-  for (const args of [["page.html"], ["--json"], ["--min-score", "80"]]) {
+  for (const args of [["--timeout", "5"], ["page.html"], ["--json"], ["--min-score", "80"]]) {
     const result = spawnSync(process.execPath, [cli, "--batch", ...args], {
       input: page(),
       encoding: "utf8",

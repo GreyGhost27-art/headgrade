@@ -28,6 +28,7 @@ headgrade --min-score 80 https://example.com
 |---|---|
 | `--json` | Print the result as JSON |
 | `--min-score N` | Exit with code 1 if the score is below N |
+| `--timeout N` | Stop each request after N seconds (default 15, up to 3600) |
 | `--batch` | Check pages from standard input, [without using the network](#batch-mode) |
 
 Exit code 2 means the page could not be loaded or the command was wrong.
