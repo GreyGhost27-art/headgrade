@@ -1,0 +1,47 @@
+{
+  "name": "headgrade",
+  "version": "0.0.0",
+  "description": "Grade any page's meta tags, link previews, structured data and AI crawler access from the command line.",
+  "keywords": [
+    "seo",
+    "meta-tags",
+    "open-graph",
+    "json-ld",
+    "robots-txt",
+    "ai-crawlers",
+    "cli",
+    "github-action"
+  ],
+  "license": "Apache-2.0",
+  "author": "Grey (https://github.com/GreyGhost27-art)",
+  "homepage": "https://github.com/GreyGhost27-art/headgrade#readme",
+  "bugs": "https://github.com/GreyGhost27-art/headgrade/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GreyGhost27-art/headgrade.git"
+  },
+  "type": "module",
+  "bin": {
+    "headgrade": "build/src/cli.js"
+  },
+  "files": [
+    "build/src",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "clean": "node -e \"fs.rmSync('build',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc",
+    "test": "npm run build && node --test build/test/*.test.js",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "htmlparser2": "^12.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "^7.1.2"
+  }
+}
