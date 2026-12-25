@@ -97,6 +97,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License and credit
 
+Made by [Grey Labs](https://greylabs.space) R&D.
+
 [Apache 2.0](LICENSE). Commercial use is allowed. If you redistribute Headgrade or a modified version, keep the license, the copyright notices and the credit in [NOTICE](NOTICE).
 
 If you use it inside a product or service without redistributing it, a visible link back is appreciated but not required.
