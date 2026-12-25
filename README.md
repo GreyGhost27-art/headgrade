@@ -13,6 +13,8 @@ npx headgrade https://example.com
 - **Tell AI search from AI training:** see which crawlers of each kind robots.txt allows
 - **Stop bad pages in CI** with a minimum score
 
+Free for noncommercial use. [Commercial use](COMMERCIAL.md) needs a paid license.
+
 You need Node 20.19 or newer. Nothing is sent anywhere except requests to the page you check, its preview image, and its site's robots.txt and llms.txt.
 
 ## Usage
@@ -72,7 +74,7 @@ Grade a page in CI and fail the job when the score is too low:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: GreyGhost27-art/headgrade@v1
+- uses: GreyGhost27-art/headgrade@v2
   with:
     target: dist/index.html
     min-score: 80
