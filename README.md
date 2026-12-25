@@ -63,6 +63,7 @@ A pass earns all of a check's points, a warning earns half and a failure earns n
 | Social title (`og:title`) | 10 |
 | Social description (`og:description`) | 10 |
 | Page language | 5 |
+| Favicon | 5 |
 | JSON-LD has a schema.org context and type | 5 |
 | Social URL (`og:url`) | 5 |
 | X card type (`twitter:card`) | 5 |

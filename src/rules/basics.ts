@@ -126,6 +126,18 @@ function h1({ h1s }: Page): Result {
   return ["pass", "One H1 heading"];
 }
 
+function favicon({ icons }: Page): Result {
+  const filled = icons.filter(Boolean);
+  if (filled.length === 0) {
+    return [
+      "warn",
+      "No favicon link found (browsers may still find /favicon.ico)",
+      'Add <link rel="icon" href="/favicon.ico"> to the <head>.',
+    ];
+  }
+  return ["pass", "Favicon is set"];
+}
+
 function indexable({ meta }: Page, { robotsHeader }: Source): Result {
   const blocks = (text: string) => /(^|[\s,])(noindex|none)(?=$|[\s,])/i.test(text);
   // A header can address one crawler ("otherbot: noindex"), so only count
@@ -158,6 +170,7 @@ const RULES: [id: string, weight: number, check: (page: Page, source: Source) =>
   ["lang", 5, lang],
   ["viewport", 10, viewport],
   ["h1", 10, h1],
+  ["favicon", 5, favicon],
   ["indexable", 30, indexable],
 ];
 
