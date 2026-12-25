@@ -77,6 +77,20 @@ function ogImage(page: Page, image: ImageResult | undefined): Result {
   return ["pass", `Preview image loads at ${size}`];
 }
 
+function ogImageAlt(page: Page): Result | undefined {
+  if (!firstMeta(page, "og:image", "og:image:url", "og:image:secure_url")) {
+    return undefined;
+  }
+  if (firstMeta(page, "og:image:alt")) {
+    return ["pass", "Preview image alt text is set"];
+  }
+  return [
+    "warn",
+    "No og:image:alt for the preview image",
+    'Add <meta property="og:image:alt" content="..."> describing the image.',
+  ];
+}
+
 function ogUrl(page: Page): Result {
   const address = firstMeta(page, "og:url");
   if (!address) {
@@ -103,11 +117,12 @@ function xCard(page: Page): Result {
 const RULES: [
   id: string,
   weight: number,
-  check: (page: Page, image: ImageResult | undefined) => Result,
+  check: (page: Page, image: ImageResult | undefined) => Result | undefined,
 ][] = [
   ["og-title", 10, ogTitle],
   ["og-description", 10, ogDescription],
   ["og-image", 20, ogImage],
+  ["og-image-alt", 5, ogImageAlt],
   ["og-url", 5, ogUrl],
   ["x-card", 5, xCard],
 ];
@@ -116,8 +131,12 @@ export function checkSocial(
   page: Page,
   image: ImageResult | undefined,
 ): Finding[] {
-  return RULES.map(([id, weight, check]) => {
-    const [status, message, fix] = check(page, image);
-    return { id, group: "Social", status, weight, message, ...(fix && { fix }) };
-  });
+  const findings: Finding[] = [];
+  for (const [id, weight, check] of RULES) {
+    const result = check(page, image);
+    if (!result) continue;
+    const [status, message, fix] = result;
+    findings.push({ id, group: "Social", status, weight, message, ...(fix && { fix }) });
+  }
+  return findings;
 }

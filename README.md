@@ -66,6 +66,7 @@ A pass earns all of a check's points, a warning earns half and a failure earns n
 | Favicon | 5 |
 | JSON-LD has a schema.org context and type | 5 |
 | Social URL (`og:url`) | 5 |
+| Preview image alt text (`og:image:alt`) | 5 |
 | X card type (`twitter:card`) | 5 |
 
 The length ranges for titles and descriptions are rules of thumb, not search engine limits.
