@@ -18,6 +18,7 @@ export interface Page {
   /** Lowercased meta name or property, mapped to every content value found. */
   meta: Map<string, string[]>;
   canonicals: string[];
+  alternates: { lang: string; href: string }[];
   icons: string[];
   h1s: string[];
   /** Text of each JSON-LD script. */

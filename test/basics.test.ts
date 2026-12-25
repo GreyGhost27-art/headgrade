@@ -54,6 +54,12 @@ const cases: [string, string, Status, Partial<typeof GOOD>, Partial<Source>?][] 
   ["canonical in a local file", "canonical", "pass", {}, { url: undefined }],
   ["missing language", "lang", "warn", { lang: "" }],
   ["invalid language", "lang", "warn", { lang: ' lang="en_US"' }],
+  ["regional language and x-default", "hreflang", "pass", { extra: '<link rel="ALTERNATE" hreflang="fr-CA" href="https://example.ca/"><link rel="alternate" hreflang="x-default" href="https://example.com/">' }],
+  ["invalid alternate language", "hreflang", "warn", { extra: '<link rel="alternate" hreflang="en_US" href="https://example.com/">' }],
+  ["relative alternate destination", "hreflang", "warn", { extra: '<link rel="alternate" hreflang="de" href="/de/">' }],
+  ["empty alternate language", "hreflang", "warn", { extra: '<link rel="alternate" hreflang href="https://example.com/">' }],
+  ["alternate without a destination", "hreflang", "warn", { extra: '<link rel="alternate" hreflang="de">' }],
+  ["non-web alternate destination", "hreflang", "warn", { extra: '<link rel="alternate" hreflang="de" href="mailto:de@example.com">' }],
   ["missing viewport", "viewport", "fail", { viewport: "" }],
   ["viewport with only initial-scale", "viewport", "pass", { viewport: '<meta name="viewport" content="initial-scale=1">' }],
   ["zoom blocked", "viewport", "warn", { viewport: '<meta name="viewport" content="width=device-width, user-scalable=no">' }],
@@ -80,6 +86,12 @@ for (const [name, id, status, parts, source] of cases) {
     if (status !== "pass") assert.ok(finding?.fix);
   });
 }
+
+test("feeds and inert language links do not affect the score", () => {
+  const extra = '<link rel="alternate" type="application/rss+xml" href="/feed"><template><link rel="alternate" hreflang="fr" href="/fr/"></template>';
+  assert.deepEqual(check({ extra }), check());
+  assert.ok(!check().some((f) => f.id === "hreflang"));
+});
 
 test("favicon warning notes /favicon.ico fallback", () => {
   const finding = check({ favicon: "" }).find((f) => f.id === "favicon");
