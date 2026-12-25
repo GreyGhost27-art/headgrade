@@ -21,6 +21,7 @@ Usage
 Options
   --json         Print the result as JSON
   --min-score N  Exit with code 1 if the score is below N (0 to 100)
+  --timeout N    Request timeout in seconds (default 15)
   -h, --help     Show this help
   -v, --version  Show the version
 
@@ -47,6 +48,7 @@ function useColor(): boolean {
 async function previewImage(
   page: Page,
   source: Source,
+  options?: { timeoutMs?: number },
 ): Promise<ImageResult | undefined> {
   const address = firstMeta(page, "og:image", "og:image:url", "og:image:secure_url");
   if (!address) return undefined;
@@ -55,7 +57,7 @@ async function previewImage(
   if (!/^https?:\/\//i.test(address) || !URL.canParse(address)) {
     return { state: "failed", reason: "not a full web address" };
   }
-  return loadImage(address);
+  return loadImage(address, options);
 }
 
 async function main(): Promise<number> {
@@ -67,6 +69,7 @@ async function main(): Promise<number> {
         version: { type: "boolean", short: "v" },
         json: { type: "boolean" },
         "min-score": { type: "string" },
+        timeout: { type: "string" },
       },
     });
     if (values.help) {
@@ -90,16 +93,29 @@ async function main(): Promise<number> {
       );
       return 2;
     }
-    const source = await load(target);
+    const timeoutText = values.timeout;
+    const timeoutSeconds = timeoutText === undefined ? undefined : Number(timeoutText);
+    if (
+      timeoutText !== undefined &&
+      (!timeoutText.trim() || !Number.isFinite(timeoutSeconds) || timeoutSeconds! <= 0)
+    ) {
+      process.stderr.write(
+        "headgrade: --timeout must be a positive number of seconds\n",
+      );
+      return 2;
+    }
+    const loadOptions =
+      timeoutSeconds === undefined ? undefined : { timeoutMs: timeoutSeconds * 1000 };
+    const source = await load(target, loadOptions);
     const page = parsePage(source.html);
     const { url } = source;
     const [image, crawlers] = await Promise.all([
-      previewImage(page, source),
+      previewImage(page, source, loadOptions),
       // A local file has no site, so it has no robots.txt to check.
       url
         ? Promise.all([
-            loadSiteFile("robots.txt", url),
-            loadSiteFile("llms.txt", url),
+            loadSiteFile("robots.txt", url, loadOptions),
+            loadSiteFile("llms.txt", url, loadOptions),
           ]).then(([robots, llms]) => checkCrawlers(url, robots, llms))
         : [],
     ]);
