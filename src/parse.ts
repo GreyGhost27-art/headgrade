@@ -10,11 +10,13 @@ export function parsePage(html: string): Page {
     meta: new Map(),
     canonicals: [],
     h1s: [],
+    jsonLd: [],
   };
   let svgDepth = 0;
   let templateDepth = 0;
   let title: string | undefined;
   let h1: string | undefined;
+  let jsonLd: string | undefined;
 
   const parser = new Parser(
     {
@@ -26,6 +28,12 @@ export function parsePage(html: string): Page {
         // An SVG <title> labels an image; it is not the page title.
         else if (name === "title" && svgDepth === 0) title = "";
         else if (name === "h1") h1 = "";
+        else if (
+          name === "script" &&
+          /^\s*application\/ld\+json\s*(;|$)/i.test(attrs.type ?? "")
+        ) {
+          jsonLd = "";
+        }
         else if (name === "img" && h1 !== undefined) h1 += ` ${attrs.alt ?? ""} `;
         else if (name === "meta") {
           // One tag can carry both, such as name="description" with
@@ -47,14 +55,18 @@ export function parsePage(html: string): Page {
       },
       ontext(text) {
         if (templateDepth > 0) return;
-        if (title !== undefined) title += text;
+        if (jsonLd !== undefined) jsonLd += text;
+        else if (title !== undefined) title += text;
         else if (h1 !== undefined && svgDepth === 0) h1 += text;
       },
       onclosetag(name) {
         if (name === "template") templateDepth = Math.max(0, templateDepth - 1);
         if (templateDepth > 0) return;
         if (name === "svg") svgDepth = Math.max(0, svgDepth - 1);
-        else if (name === "title" && title !== undefined) {
+        else if (name === "script" && jsonLd !== undefined) {
+          page.jsonLd.push(jsonLd);
+          jsonLd = undefined;
+        } else if (name === "title" && title !== undefined) {
           page.titles.push(clean(title));
           title = undefined;
         } else if (name === "h1" && h1 !== undefined) {

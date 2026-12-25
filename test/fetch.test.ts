@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { load, loadImage, loadUrl } from "../src/fetch.js";
+import { load, loadImage, loadSiteFile, loadUrl } from "../src/fetch.js";
 
 let base = "";
 const png = Buffer.alloc(24);
@@ -29,6 +29,14 @@ const server = createServer((req, res) => {
       return res.writeHead(200, html).end(
         `<title>Demo</title><meta property="og:title" content="Demo card"><meta property="og:image" content="${base}/image.png">`,
       );
+    case "/robots.txt":
+      return res.writeHead(200, { "content-type": "text/plain" }).end("User-agent: GPTBot\nDisallow: /");
+    case "/home-page.txt":
+      return res.writeHead(200, html).end("<h1>Home</h1>");
+    case "/busy.txt":
+      return res.writeHead(429).end();
+    case "/broken.txt":
+      return res.writeHead(503).end();
     case "/json":
       return res.writeHead(200, { "content-type": "application/json" }).end("{}");
     case "/big":
@@ -93,5 +101,16 @@ test("the command prints the card and the checks", async () => {
   assert.match(stdout, /image 1200 × 630/);
   assert.match(stdout, /│ Demo card +│/);
   assert.match(stdout, /Preview image loads at 1200 × 630/);
+  assert.match(stdout, /AI search allowed: OAI-SearchBot, Claude-SearchBot, PerplexityBot/);
+  assert.match(stdout, /AI training allowed: ClaudeBot, Google-Extended; blocked: GPTBot/);
   assert.match(stdout, /\d+\/100/);
+});
+
+test("tells a missing site file from one that could not be read", async () => {
+  const state = async (name: string) => (await loadSiteFile(name, `${base}/a/b`)).state;
+  assert.equal(await state("robots.txt"), "found");
+  assert.equal(await state("nothing.txt"), "missing");
+  assert.equal(await state("home-page.txt"), "missing");
+  assert.equal(await state("busy.txt"), "unavailable");
+  assert.equal(await state("broken.txt"), "unavailable");
 });
