@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { load, loadImage, loadSiteFile, LoadError } from "./fetch.js";
 import { parsePage } from "./parse.js";
 import { firstMeta, preview } from "./preview.js";
-import { painter, report } from "./report.js";
+import { markdown } from "./markdown.js";import { painter, report } from "./report.js";
 import { checkBasics } from "./rules/basics.js";
 import { checkCrawlers } from "./rules/crawlers.js";
 import { checkSocial } from "./rules/social.js";
@@ -20,6 +20,7 @@ Usage
 
 Options
   --json         Print the result as JSON
+  --markdown      Print the result as Markdown
   --min-score N  Exit with code 1 if the score is below N (0 to 100)
   -h, --help     Show this help
   -v, --version  Show the version
@@ -66,6 +67,7 @@ async function main(): Promise<number> {
         help: { type: "boolean", short: "h" },
         version: { type: "boolean", short: "v" },
         json: { type: "boolean" },
+        markdown: { type: "boolean" },
         "min-score": { type: "string" },
       },
     });
@@ -111,7 +113,13 @@ async function main(): Promise<number> {
     ];
     const points = score(findings);
     const passed = minimum === undefined || points >= minimum;
-    if (values.json) {
+    if (values.json && values.markdown) {
+      process.stderr.write("headgrade: --json and --markdown cannot be used together\n");
+      return 2;
+    }
+    if (values.markdown) {
+      process.stdout.write(`${markdown(source.label, points, findings)}\n`);
+    } else if (values.json) {
       const result = {
         version: version(),
         target,
