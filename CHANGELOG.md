@@ -1,0 +1,39 @@
+# Changelog
+
+## 2.0.0
+
+### License change
+
+Headgrade is now free for noncommercial use only. Commercial use needs a paid license, which includes using it inside a business, for client work, or in a paid product or service. See [COMMERCIAL.md](COMMERCIAL.md).
+
+Version 1.0.0 stays available under Apache 2.0. The GitHub Action's `v1` tag stays on 1.0.0, so nothing changes for you until you move to `v2`.
+
+### Scores can change
+
+There are four new checks and one stricter one, so a page's score can move by a few points. If you use `--min-score`, check your pages before you upgrade.
+
+| Check | Points |
+|---|---|
+| Favicon | 5 |
+| Character set | 5 |
+| Preview image alt text, skipped if there is no preview image | 5 |
+| Alternate language links, skipped if there are none | 5 |
+
+The `og:url` check now also warns when `og:url` and the canonical URL are different addresses.
+
+### New options
+
+- `--batch` checks many pages from standard input without using the network
+- `--markdown` prints a report for a pull request comment or an issue
+- `--timeout N` stops each request after N seconds, up to 3600
+
+### Thank you
+
+- @moaedsamer for the favicon and preview image alt text checks
+- @aaqilmohamedkt for `--markdown`, the character set and `og:url` checks, and X image alt text
+- @shiwng for the alternate language links check
+- @techkayacodes for `--timeout`
+
+## 1.0.0
+
+The first release: a score out of 100, a link preview card, checks for basics, social tags, structured data and crawler access, `--json`, `--min-score` and a GitHub Action.
