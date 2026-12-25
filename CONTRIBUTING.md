@@ -9,4 +9,8 @@ Bug reports, new checks and documentation fixes are welcome. For a large change,
 
 A new check needs one passing test, one failing test, and a link to the documentation it is based on.
 
-Contributions are accepted under the project's [Apache 2.0 license](LICENSE).
+## License
+
+Headgrade is free for noncommercial use and sold under a [commercial license](COMMERCIAL.md) for everything else.
+
+You keep the copyright to your contribution. By opening a pull request, you license it under the [Apache License 2.0](LICENSE-APACHE), which lets the project include it in both the noncommercial and the paid versions.

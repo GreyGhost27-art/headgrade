@@ -12,7 +12,7 @@
     "cli",
     "github-action"
   ],
-  "license": "Apache-2.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "author": "Grey (https://github.com/GreyGhost27-art)",
   "homepage": "https://github.com/GreyGhost27-art/headgrade#readme",
   "bugs": "https://github.com/GreyGhost27-art/headgrade/issues",
@@ -26,7 +26,9 @@
   },
   "files": [
     "build/src",
-    "NOTICE"
+    "NOTICE",
+    "COMMERCIAL.md",
+    "LICENSE-APACHE"
   ],
   "engines": {
     "node": ">=20.19.0"
