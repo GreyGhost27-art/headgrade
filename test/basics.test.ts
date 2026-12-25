@@ -11,6 +11,7 @@ const GOOD = {
   title: "<title>A clear example page title</title>",
   description: `<meta name="description" content="${"a".repeat(100)}">`,
   canonical: '<link rel="canonical" href="https://example.com/">',
+  favicon: '<link rel="icon" href="/favicon.ico">',
   viewport: '<meta name="viewport" content="width=device-width">',
   h1: "<h1>Example</h1>",
   extra: "",
@@ -18,7 +19,7 @@ const GOOD = {
 
 function check(parts: Partial<typeof GOOD> = {}, source: Partial<Source> = {}) {
   const p = { ...GOOD, ...parts };
-  const html = `<!doctype html><html${p.lang}><head>${p.title}${p.description}${p.canonical}${p.viewport}${p.extra}</head><body>${p.h1}</body></html>`;
+  const html = `<!doctype html><html${p.lang}><head>${p.title}${p.description}${p.canonical}${p.favicon}${p.viewport}${p.extra}</head><body>${p.h1}</body></html>`;
   return checkBasics(parsePage(html), {
     url: "https://example.com/",
     label: "",
@@ -59,6 +60,10 @@ const cases: [string, string, Status, Partial<typeof GOOD>, Partial<Source>?][] 
   ["missing H1", "h1", "warn", { h1: "" }],
   ["two H1s", "h1", "warn", { h1: "<h1>A</h1><h1>B</h1>" }],
   ["image H1 with alt text", "h1", "pass", { h1: '<h1><img alt="Acme"></h1>' }],
+  ["missing favicon", "favicon", "warn", { favicon: "" }],
+  ["empty favicon href", "favicon", "warn", { favicon: '<link rel="icon" href=" ">' }],
+  ["shortcut icon", "favicon", "pass", { favicon: '<link rel="shortcut icon" href="/favicon.ico">' }],
+  ["favicon inside template is ignored", "favicon", "warn", { favicon: '<template><link rel="icon" href="/favicon.ico"></template>' }],
   ["noindex tag", "indexable", "fail", { extra: '<meta name="robots" content="noindex, follow">' }],
   ["none tag", "indexable", "fail", { extra: '<meta name="ROBOTS" content="NONE">' }],
   ["max-image-preview:none is indexable", "indexable", "pass", { extra: '<meta name="robots" content="max-image-preview:none">' }],
@@ -75,6 +80,12 @@ for (const [name, id, status, parts, source] of cases) {
     if (status !== "pass") assert.ok(finding?.fix);
   });
 }
+
+test("favicon warning notes /favicon.ico fallback", () => {
+  const finding = check({ favicon: "" }).find((f) => f.id === "favicon");
+  assert.equal(finding?.status, "warn");
+  assert.match(finding?.message ?? "", /\/favicon\.ico/);
+});
 
 test("score gives half points for a warning and ignores info", () => {
   const base = { id: "x", group: "g", message: "" };

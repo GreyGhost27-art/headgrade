@@ -9,6 +9,7 @@ export function parsePage(html: string): Page {
     titles: [],
     meta: new Map(),
     canonicals: [],
+    icons: [],
     h1s: [],
     jsonLd: [],
   };
@@ -50,6 +51,9 @@ export function parsePage(html: string): Page {
           const rels = (attrs.rel ?? "").toLowerCase().split(/\s+/);
           if (rels.includes("canonical")) {
             page.canonicals.push((attrs.href ?? "").trim());
+          }
+          if (rels.includes("icon")) {
+            page.icons.push((attrs.href ?? "").trim());
           }
         }
       },
