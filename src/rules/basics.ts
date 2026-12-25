@@ -1,0 +1,169 @@
+import type { Finding, Page, Source, Status } from "../types.js";
+
+type Result = [status: Status, message: string, fix?: string];
+
+const length = (text: string) => [...text].length;
+
+function title({ titles }: Page): Result {
+  const text = titles[0];
+  if (!text) {
+    return ["fail", "The page has no title", "Add a <title> to the <head>."];
+  }
+  if (titles.length > 1) {
+    return ["warn", `Found ${titles.length} <title> tags`, "Keep only one."];
+  }
+  const n = length(text);
+  if (n < 10 || n > 60) {
+    return [
+      "warn",
+      `Title is ${n} characters`,
+      "Aim for 10 to 60 so it is descriptive and less likely to be cut off.",
+    ];
+  }
+  return ["pass", `Title is ${n} characters`];
+}
+
+function description({ meta }: Page): Result {
+  const values = meta.get("description") ?? [];
+  const text = values[0];
+  if (!text) {
+    return [
+      "fail",
+      "No meta description",
+      'Add <meta name="description" content="...">.',
+    ];
+  }
+  if (values.length > 1) {
+    return ["warn", `Found ${values.length} meta descriptions`, "Keep only one."];
+  }
+  const n = length(text);
+  if (n < 50 || n > 160) {
+    return [
+      "warn",
+      `Description is ${n} characters`,
+      "Aim for 50 to 160 so search results can show it in full.",
+    ];
+  }
+  return ["pass", `Description is ${n} characters`];
+}
+
+function canonical({ canonicals }: Page, { url }: Source): Result {
+  const href = canonicals[0];
+  if (!href) {
+    return [
+      "warn",
+      "No canonical URL",
+      'Add <link rel="canonical" href="..."> with the preferred address.',
+    ];
+  }
+  if (new Set(canonicals).size > 1) {
+    return ["fail", "Canonical URLs conflict", "Keep only one."];
+  }
+  if (!URL.canParse(href)) {
+    return [
+      "warn",
+      `Canonical is not an absolute URL: ${href}`,
+      "Use the full address, including https://.",
+    ];
+  }
+  const target = new URL(href);
+  if (!/^https?:$/.test(target.protocol)) {
+    return ["fail", `Canonical is not a web address: ${href}`, "Use an https:// URL."];
+  }
+  if (url && target.host !== new URL(url).host) {
+    return [
+      "warn",
+      `Canonical points to another host: ${target.host}`,
+      "Check this is deliberate. Search engines may index that page instead.",
+    ];
+  }
+  return ["pass", "Canonical URL is set"];
+}
+
+function lang(page: Page): Result {
+  if (!page.lang) {
+    return ["warn", "No page language", 'Add one, such as <html lang="en">.'];
+  }
+  try {
+    Intl.getCanonicalLocales(page.lang);
+    return ["pass", `Language is ${page.lang}`];
+  } catch {
+    return [
+      "warn",
+      `Language code is not valid: ${page.lang}`,
+      'Use a standard code, such as "en" or "pt-BR".',
+    ];
+  }
+}
+
+function viewport({ meta }: Page): Result {
+  const text = meta.get("viewport")?.[0];
+  if (!text || !/(width|initial-scale)\s*=/i.test(text)) {
+    return [
+      "fail",
+      "No mobile viewport",
+      'Add <meta name="viewport" content="width=device-width, initial-scale=1">.',
+    ];
+  }
+  if (/user-scalable\s*=\s*(no|0)\b/i.test(text)) {
+    return ["warn", "Viewport blocks zooming", "Remove user-scalable=no."];
+  }
+  return ["pass", "Mobile viewport is set"];
+}
+
+function h1({ h1s }: Page): Result {
+  const filled = h1s.filter(Boolean);
+  if (filled.length === 0) {
+    return ["warn", "No H1 heading", "Add one <h1> that names the page."];
+  }
+  if (filled.length > 1) {
+    return [
+      "warn",
+      `Found ${filled.length} H1 headings`,
+      "One clear main heading is easier to follow.",
+    ];
+  }
+  return ["pass", "One H1 heading"];
+}
+
+function indexable({ meta }: Page, { robotsHeader }: Source): Result {
+  const blocks = (text: string) => /(^|[\s,])(noindex|none)(?=$|[\s,])/i.test(text);
+  // A header can address one crawler ("otherbot: noindex"), so only count
+  // directives that are unscoped or aimed at Googlebot.
+  let scope = "";
+  const header = (robotsHeader ?? "").split(",").some((part) => {
+    const match = /^\s*([\w-]+)\s*:\s*(.*)$/.exec(part);
+    const known = /^(max-snippet|max-image-preview|max-video-preview|unavailable_after)$/i;
+    if (match && !known.test(match[1]!)) {
+      scope = match[1]!.toLowerCase();
+      part = match[2]!;
+    }
+    return (scope === "" || scope === "googlebot") && blocks(part);
+  });
+  const tag = ["robots", "googlebot"].some((name) => meta.get(name)?.some(blocks));
+  if (tag || header) {
+    return [
+      "fail",
+      `Search engines are told not to index this page (${tag ? "meta tag" : "X-Robots-Tag header"})`,
+      "Remove noindex if the page should appear in search.",
+    ];
+  }
+  return ["pass", "Page can be indexed"];
+}
+
+const RULES: [id: string, weight: number, check: (page: Page, source: Source) => Result][] = [
+  ["title", 20, title],
+  ["description", 15, description],
+  ["canonical", 10, canonical],
+  ["lang", 5, lang],
+  ["viewport", 10, viewport],
+  ["h1", 10, h1],
+  ["indexable", 30, indexable],
+];
+
+export function checkBasics(page: Page, source: Source): Finding[] {
+  return RULES.map(([id, weight, check]) => {
+    const [status, message, fix] = check(page, source);
+    return { id, group: "Basics", status, weight, message, ...(fix && { fix }) };
+  });
+}

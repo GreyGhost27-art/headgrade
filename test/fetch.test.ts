@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { after, before, test } from "node:test";
+import { load, loadUrl } from "../src/fetch.js";
+
+let base = "";
+const server = createServer((req, res) => {
+  const html = { "content-type": "text/html" };
+  switch (req.url) {
+    case "/redirect":
+      return res.writeHead(302, { location: "/ok" }).end();
+    case "/ok":
+      return res.writeHead(200, { ...html, "x-robots-tag": "noindex" }).end("<title>Hi</title>");
+    case "/latin1":
+      return res.writeHead(200, { "content-type": "text/html; charset=iso-8859-1" }).end(Buffer.from([0xe9]));
+    case "/meta-charset":
+      return res.writeHead(200, html).end(Buffer.concat([Buffer.from('<meta charset="iso-8859-1">'), Buffer.from([0xe9])]));
+    case "/json":
+      return res.writeHead(200, { "content-type": "application/json" }).end("{}");
+    case "/big":
+      return res.writeHead(200, html).end("a".repeat(2000));
+    case "/slow-headers":
+      return;
+    case "/slow-body":
+      return void res.writeHead(200, html).write("<html>");
+    default:
+      return res.writeHead(404, html).end("missing");
+  }
+});
+
+before(async () => {
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+after(() => {
+  server.closeAllConnections();
+  server.close();
+});
+
+test("follows redirects and keeps the final URL and robots header", async () => {
+  const source = await load(`${base}/redirect`);
+  assert.equal(source.url, `${base}/ok`);
+  assert.equal(source.robotsHeader, "noindex");
+  assert.equal(source.html, "<title>Hi</title>");
+});
+
+test("decodes the charset from the header or the meta tag", async () => {
+  assert.equal((await load(`${base}/latin1`)).html, "é");
+  assert.match((await load(`${base}/meta-charset`)).html, /é$/);
+});
+
+test("rejects bad responses with a clear message", async () => {
+  await assert.rejects(load(`${base}/404`), /HTTP 404/);
+  await assert.rejects(load(`${base}/json`), /not an HTML page/);
+  await assert.rejects(loadUrl(`${base}/big`, { maxBytes: 1000 }), /larger than/);
+  await assert.rejects(loadUrl(`${base}/slow-headers`, { timeoutMs: 100 }), /timed out/);
+  await assert.rejects(loadUrl(`${base}/slow-body`, { timeoutMs: 100 }), /timed out/);
+  await assert.rejects(load("http://127.0.0.1:1/"), /Could not load/);
+});
+
+test("a missing file suggests adding https://", async () => {
+  await assert.rejects(load("example.com"), /include https/);
+});
