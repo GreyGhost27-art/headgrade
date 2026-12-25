@@ -14,6 +14,7 @@ const GOOD = {
   title: og("title", "Title"),
   description: og("description", "Description"),
   image: og("image", "https://example.com/a.png"),
+  imageAlt: og("image:alt", "Example preview image"),
   url: og("url", "https://example.com/"),
   card: card("summary_large_image"),
   extra: "",
@@ -48,8 +49,16 @@ const cases: [string, string, Status, Partial<typeof GOOD>, ImageResult?][] = [
   ["smallest large size", "og-image", "pass", {}, loaded(600, 315)],
   ["square on a large card", "og-image", "warn", {}, loaded(1200, 1200)],
   ["square on a small card", "og-image", "pass", { card: card("summary") }, loaded(1200, 1200)],
+  ["missing", "og-image-alt", "warn", { imageAlt: "" }],
+  ["empty", "og-image-alt", "warn", { imageAlt: og("image:alt", "   ") }],
+  ["set", "og-image-alt", "pass", {}],
+  ["only twitter:image:alt", "og-image-alt", "pass", { imageAlt: '<meta name="twitter:image:alt" content="Example">' }],
+  ["present with og:image:url", "og-image-alt", "pass", { image: og("image:url", "https://example.com/a.png") }],
   ["missing", "og-url", "warn", { url: "" }],
   ["relative", "og-url", "warn", { url: og("url", "/") }],
+  ["same as canonical", "og-url", "pass", { extra: '<link rel="canonical" href="https://example.com">' }],
+  ["different from canonical", "og-url", "warn", { extra: '<link rel="canonical" href="https://example.com/other">' }],
+  ["relative canonical", "og-url", "pass", { extra: '<link rel="canonical" href="/">' }],
   ["missing", "x-card", "warn", { card: "" }],
   ["unknown", "x-card", "warn", { card: card("huge") }],
 ];
@@ -60,6 +69,11 @@ for (const [name, id, status, parts, image = loaded(1200, 630)] of cases) {
     if (status !== "pass") assert.ok(finding?.fix);
   });
 }
+
+test("og-image-alt: skipped when there is no og:image", () => {
+  const findings = checkSocial(page({ image: "", imageAlt: "" }), undefined);
+  assert.equal(findings.find((f) => f.id === "og-image-alt"), undefined);
+});
 
 test("reads image sizes from each format", () => {
   const png = Buffer.alloc(24);

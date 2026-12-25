@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { LIMITS, runBatch } from "./batch.js";
 import { load, loadImage, loadSiteFile, LoadError } from "./fetch.js";
 import { parsePage } from "./parse.js";
 import { firstMeta, preview } from "./preview.js";
@@ -17,11 +18,13 @@ and crawler access
 
 Usage
   headgrade [options] <url or HTML file>
+  headgrade --batch < pages.jsonl
 
 Options
   --json         Print the result as JSON
   --min-score N  Exit with code 1 if the score is below N (0 to 100)
-  --timeout N    Request timeout in seconds (default 15)
+  --timeout N    Stop each request after N seconds (default 15, up to 3600)
+  --batch        Check pages from standard input, without using the network
   -h, --help     Show this help
   -v, --version  Show the version
 
@@ -48,7 +51,7 @@ function useColor(): boolean {
 async function previewImage(
   page: Page,
   source: Source,
-  options?: { timeoutMs?: number },
+  options?: { timeoutMs: number },
 ): Promise<ImageResult | undefined> {
   const address = firstMeta(page, "og:image", "og:image:url", "og:image:secure_url");
   if (!address) return undefined;
@@ -70,6 +73,7 @@ async function main(): Promise<number> {
         json: { type: "boolean" },
         "min-score": { type: "string" },
         timeout: { type: "string" },
+        batch: { type: "boolean" },
       },
     });
     if (values.help) {
@@ -79,6 +83,22 @@ async function main(): Promise<number> {
     if (values.version) {
       process.stdout.write(`${version()}\n`);
       return 0;
+    }
+    if (values.batch) {
+      if (
+        positionals.length > 0 ||
+        values.json ||
+        values["min-score"] !== undefined ||
+        values.timeout !== undefined
+      ) {
+        process.stderr.write(
+          "headgrade: --batch reads standard input and takes no other options\n",
+        );
+        return 2;
+      }
+      if (await runBatch(process.stdin, process.stdout)) return 0;
+      process.stderr.write(`headgrade: stopped after ${LIMITS.pages} pages\n`);
+      return 2;
     }
     const [target, ...extra] = positionals;
     if (!target || extra.length > 0) {
@@ -94,18 +114,18 @@ async function main(): Promise<number> {
       return 2;
     }
     const timeoutText = values.timeout;
-    const timeoutSeconds = timeoutText === undefined ? undefined : Number(timeoutText);
-    if (
-      timeoutText !== undefined &&
-      (!timeoutText.trim() || !Number.isFinite(timeoutSeconds) || timeoutSeconds! <= 0)
-    ) {
+    const timeoutSeconds = Number(timeoutText);
+    if (timeoutText !== undefined && !(timeoutSeconds > 0 && timeoutSeconds <= 3600)) {
       process.stderr.write(
-        "headgrade: --timeout must be a positive number of seconds\n",
+        "headgrade: --timeout must be a number of seconds above 0 and up to 3600\n",
       );
       return 2;
     }
+    // Timers need whole milliseconds, and 16.1 * 1000 is not exactly 16100.
     const loadOptions =
-      timeoutSeconds === undefined ? undefined : { timeoutMs: timeoutSeconds * 1000 };
+      timeoutText === undefined
+        ? undefined
+        : { timeoutMs: Math.max(1, Math.round(timeoutSeconds * 1000)) };
     const source = await load(target, loadOptions);
     const page = parsePage(source.html);
     const { url } = source;

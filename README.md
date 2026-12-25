@@ -28,9 +28,42 @@ headgrade --min-score 80 https://example.com
 |---|---|
 | `--json` | Print the result as JSON |
 | `--min-score N` | Exit with code 1 if the score is below N |
-| `--timeout N` | Request timeout in seconds (default 15) |
+| `--timeout N` | Stop each request after N seconds (default 15, up to 3600) |
+| `--batch` | Check pages from standard input, [without using the network](#batch-mode) |
 
 Exit code 2 means the page could not be loaded or the command was wrong.
+
+## Batch mode
+
+Use this to run Headgrade inside another program that has already loaded the pages:
+
+```bash
+headgrade --batch < pages.jsonl
+```
+
+Send one JSON object per line. `robotsHeader` is the page's `X-Robots-Tag` header, and is optional:
+
+```json
+{"url": "https://example.com/", "html": "<!doctype html>...", "robotsHeader": "noindex"}
+```
+
+You get one JSON result per line, in the same order. `line` is the input line number, and blank lines are skipped:
+
+```json
+{"line": 1, "url": "https://example.com/", "score": 85, "findings": [...]}
+{"line": 2, "error": "not valid JSON"}
+```
+
+Batch mode makes no network requests and does not open the files or addresses you name. Crawler checks are left out, and the preview image is not loaded.
+
+| Limit | Value | What happens |
+|---|---|---|
+| Time per page | 5 seconds | Error for that page |
+| Input line | 10 MB | Error for that page |
+| Memory for the checks | 256 MB | Error for that page |
+| Pages | 1,000 | The run stops with exit code 2 |
+
+Set your own time limit for the whole run too. Messages can quote the page, up to 300 characters, so treat them as untrusted text.
 
 ## GitHub Action
 
@@ -64,8 +97,12 @@ A pass earns all of a check's points, a warning earns half and a failure earns n
 | Social title (`og:title`) | 10 |
 | Social description (`og:description`) | 10 |
 | Page language | 5 |
+| Character set | 5 |
+| [Alternate language links](https://developers.google.com/search/docs/specialty/international/localized-versions) have valid language tags (or `x-default`) and absolute HTTP or HTTPS URLs; skipped if no `hreflang` alternates | 5 |
+| Favicon | 5 |
 | JSON-LD has a schema.org context and type | 5 |
 | Social URL (`og:url`) | 5 |
+| Preview image alt text (`og:image:alt`) | 5 |
 | X card type (`twitter:card`) | 5 |
 
 The length ranges for titles and descriptions are rules of thumb, not search engine limits.
@@ -97,6 +134,8 @@ npm test
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License and credit
+
+Made by [Grey Labs](https://greylabs.space) R&D.
 
 [Apache 2.0](LICENSE). Commercial use is allowed. If you redistribute Headgrade or a modified version, keep the license, the copyright notices and the credit in [NOTICE](NOTICE).
 

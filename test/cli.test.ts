@@ -75,6 +75,7 @@ test("wrong commands and missing files exit with code 2", () => {
     ["--timeout", "abc", good],
     ["--timeout", "", good],
     ["--timeout", "Infinity", good],
+    ["--timeout", "3601", good],
   ]) {
     const result = run(...args);
     assert.equal(result.status, 2, args.join(" "));
