@@ -2,11 +2,38 @@
 
 Grade any page's meta tags, link previews, structured data and AI crawler access from the command line.
 
-> **In development.** The page checks are not built yet, and the package is not on npm.
+> **In development.** Only the basic checks work so far, and the package is not on npm.
 
-## Planned checks
+## Try it
 
-- **Basics:** title, description, canonical, language, viewport, H1 and accidental noindex
+```bash
+npm ci
+npm run build
+node build/src/cli.js https://example.com
+```
+
+It also accepts a local HTML file, such as `dist/index.html`.
+
+## Score
+
+A pass earns all of a check's points, a warning earns half and a failure earns none. The score is the share of possible points earned, out of 100.
+
+| Check | Points |
+|---|---|
+| Page can be indexed | 30 |
+| Title | 20 |
+| Description | 15 |
+| Canonical URL | 10 |
+| Mobile viewport | 10 |
+| H1 heading | 10 |
+| Page language | 5 |
+
+The length ranges for titles and descriptions are rules of thumb, not search engine limits.
+
+Headgrade reads the HTML the server sends. It does not run JavaScript, so tags added in the browser are not seen.
+
+## Planned
+
 - **Social:** Open Graph and X card tags, with a link preview in the terminal
 - **Structured data:** JSON-LD that parses and names its type
 - **AI access:** which AI search and training crawlers robots.txt allows

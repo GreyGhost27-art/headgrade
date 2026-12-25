@@ -1,0 +1,30 @@
+export type Status = "pass" | "warn" | "fail" | "info";
+
+export interface Finding {
+  id: string;
+  group: string;
+  status: Status;
+  /** Points this check is worth. Informational findings use 0. */
+  weight: number;
+  message: string;
+  fix?: string;
+}
+
+export interface Page {
+  lang: string | undefined;
+  titles: string[];
+  /** Lowercased meta name or property, mapped to every content value found. */
+  meta: Map<string, string[]>;
+  canonicals: string[];
+  h1s: string[];
+}
+
+export interface Source {
+  /** Final URL after redirects, or undefined for a local file. */
+  url: string | undefined;
+  /** What to show the user: the final URL or the file path. */
+  label: string;
+  html: string;
+  /** X-Robots-Tag header, if the server sent one. */
+  robotsHeader: string | undefined;
+}
