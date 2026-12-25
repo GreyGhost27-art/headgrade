@@ -2,17 +2,27 @@
 
 Grade any page's meta tags, link previews, structured data and AI crawler access from the command line.
 
-> **In development.** The package is not on npm yet, and there is no release yet.
-
-## Try it
-
 ```bash
-npm ci
-npm run build
-node build/src/cli.js https://example.com
+npx headgrade https://example.com
 ```
 
-It also accepts a local HTML file, such as `dist/index.html`.
+<img src="https://raw.githubusercontent.com/GreyGhost27-art/headgrade/main/docs/demo.png" width="660" alt="Headgrade grading nodejs.org at 96 out of 100, with a link preview card and a list of checks and fixes">
+
+- **See the link preview** before you share a page, drawn in your terminal
+- **Get a fix for each problem**, with a score whose points are all documented
+- **Tell AI search from AI training:** see which crawlers of each kind robots.txt allows
+- **Stop bad pages in CI** with a minimum score
+
+You need Node 20.19 or newer. Nothing is sent anywhere except requests to the page you check, its preview image, and its site's robots.txt and llms.txt.
+
+## Usage
+
+```bash
+headgrade https://example.com
+headgrade dist/index.html
+headgrade --json https://example.com
+headgrade --min-score 80 https://example.com
+```
 
 | Option | Effect |
 |---|---|
@@ -27,7 +37,7 @@ Grade a page in CI and fail the job when the score is too low:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: GreyGhost27-art/headgrade@main
+- uses: GreyGhost27-art/headgrade@v1
   with:
     target: dist/index.html
     min-score: 80
