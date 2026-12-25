@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { LIMITS, runBatch } from "./batch.js";
 import { load, loadImage, loadSiteFile, LoadError } from "./fetch.js";
+import { markdown } from "./markdown.js";
 import { parsePage } from "./parse.js";
 import { firstMeta, preview } from "./preview.js";
 import { painter, report } from "./report.js";
@@ -22,6 +23,7 @@ Usage
 
 Options
   --json         Print the result as JSON
+  --markdown     Print the result as Markdown
   --min-score N  Exit with code 1 if the score is below N (0 to 100)
   --timeout N    Stop each request after N seconds (default 15, up to 3600)
   --batch        Check pages from standard input, without using the network
@@ -71,6 +73,7 @@ async function main(): Promise<number> {
         help: { type: "boolean", short: "h" },
         version: { type: "boolean", short: "v" },
         json: { type: "boolean" },
+        markdown: { type: "boolean" },
         "min-score": { type: "string" },
         timeout: { type: "string" },
         batch: { type: "boolean" },
@@ -88,6 +91,7 @@ async function main(): Promise<number> {
       if (
         positionals.length > 0 ||
         values.json ||
+        values.markdown ||
         values["min-score"] !== undefined ||
         values.timeout !== undefined
       ) {
@@ -98,6 +102,10 @@ async function main(): Promise<number> {
       }
       if (await runBatch(process.stdin, process.stdout)) return 0;
       process.stderr.write(`headgrade: stopped after ${LIMITS.pages} pages\n`);
+      return 2;
+    }
+    if (values.json && values.markdown) {
+      process.stderr.write("headgrade: use either --json or --markdown, not both\n");
       return 2;
     }
     const [target, ...extra] = positionals;
@@ -157,6 +165,8 @@ async function main(): Promise<number> {
         findings,
       };
       process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    } else if (values.markdown) {
+      process.stdout.write(markdown(source.label, points, findings));
     } else {
       const paint = painter(useColor());
       const card = preview(page, source, image, paint);

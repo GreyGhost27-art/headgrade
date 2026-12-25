@@ -89,3 +89,13 @@ test("--timeout accepts a positive number and appears in --help", () => {
   assert.equal(run("--timeout", "0.5", good).status, 0);
   assert.match(run("--help").stdout, /--timeout/);
 });
+
+test("--markdown prints a Markdown report", () => {
+  const result = run("--markdown", good);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /^## Headgrade: 100\/100$/m);
+  assert.match(result.stdout, /^### Social$/m);
+  assert.equal(run("--markdown", "--min-score", "80", poor).status, 1);
+  assert.equal(run("--markdown", "--json", good).status, 2);
+  assert.match(run("--help").stdout, /--markdown/);
+});
