@@ -163,11 +163,18 @@ function indexable({ meta }: Page, { robotsHeader }: Source): Result {
   return ["pass", "Page can be indexed"];
 }
 
+function charset({ charset }: Page): Result {
+  return charset
+    ? ["pass", `Character set is declared (${charset})`]
+    : ["warn", "No character set declared", 'Add <meta charset="utf-8"> to the <head>.'];
+}
+
 const RULES: [id: string, weight: number, check: (page: Page, source: Source) => Result][] = [
   ["title", 20, title],
   ["description", 15, description],
   ["canonical", 10, canonical],
   ["lang", 5, lang],
+  ["charset", 5, charset],
   ["viewport", 10, viewport],
   ["h1", 10, h1],
   ["favicon", 5, favicon],
