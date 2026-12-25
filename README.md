@@ -28,8 +28,41 @@ headgrade --min-score 80 https://example.com
 |---|---|
 | `--json` | Print the result as JSON |
 | `--min-score N` | Exit with code 1 if the score is below N |
+| `--batch` | Check pages from standard input, [without using the network](#batch-mode) |
 
 Exit code 2 means the page could not be loaded or the command was wrong.
+
+## Batch mode
+
+Use this to run Headgrade inside another program that has already loaded the pages:
+
+```bash
+headgrade --batch < pages.jsonl
+```
+
+Send one JSON object per line. `robotsHeader` is the page's `X-Robots-Tag` header, and is optional:
+
+```json
+{"url": "https://example.com/", "html": "<!doctype html>...", "robotsHeader": "noindex"}
+```
+
+You get one JSON result per line, in the same order. `line` is the input line number, and blank lines are skipped:
+
+```json
+{"line": 1, "url": "https://example.com/", "score": 85, "findings": [...]}
+{"line": 2, "error": "not valid JSON"}
+```
+
+Batch mode makes no network requests and does not open the files or addresses you name. Crawler checks are left out, and the preview image is not loaded.
+
+| Limit | Value | What happens |
+|---|---|---|
+| Time per page | 5 seconds | Error for that page |
+| Input line | 10 MB | Error for that page |
+| Memory for the checks | 256 MB | Error for that page |
+| Pages | 1,000 | The run stops with exit code 2 |
+
+Set your own time limit for the whole run too. Messages can quote the page, up to 300 characters, so treat them as untrusted text.
 
 ## GitHub Action
 
