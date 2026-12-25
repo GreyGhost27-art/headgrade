@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { LIMITS, runBatch } from "./batch.js";
 import { load, loadImage, loadSiteFile, LoadError } from "./fetch.js";
+import { markdown } from "./markdown.js";
 import { parsePage } from "./parse.js";
 import { firstMeta, preview } from "./preview.js";
-import { markdown } from "./markdown.js";import { painter, report } from "./report.js";
+import { painter, report } from "./report.js";
 import { checkBasics } from "./rules/basics.js";
 import { checkCrawlers } from "./rules/crawlers.js";
 import { checkSocial } from "./rules/social.js";
@@ -17,11 +19,14 @@ and crawler access
 
 Usage
   headgrade [options] <url or HTML file>
+  headgrade --batch < pages.jsonl
 
 Options
   --json         Print the result as JSON
-  --markdown      Print the result as Markdown
+  --markdown     Print the result as Markdown
   --min-score N  Exit with code 1 if the score is below N (0 to 100)
+  --timeout N    Stop each request after N seconds (default 15, up to 3600)
+  --batch        Check pages from standard input, without using the network
   -h, --help     Show this help
   -v, --version  Show the version
 
@@ -48,6 +53,7 @@ function useColor(): boolean {
 async function previewImage(
   page: Page,
   source: Source,
+  options?: { timeoutMs: number },
 ): Promise<ImageResult | undefined> {
   const address = firstMeta(page, "og:image", "og:image:url", "og:image:secure_url");
   if (!address) return undefined;
@@ -56,7 +62,7 @@ async function previewImage(
   if (!/^https?:\/\//i.test(address) || !URL.canParse(address)) {
     return { state: "failed", reason: "not a full web address" };
   }
-  return loadImage(address);
+  return loadImage(address, options);
 }
 
 async function main(): Promise<number> {
@@ -69,6 +75,8 @@ async function main(): Promise<number> {
         json: { type: "boolean" },
         markdown: { type: "boolean" },
         "min-score": { type: "string" },
+        timeout: { type: "string" },
+        batch: { type: "boolean" },
       },
     });
     if (values.help) {
@@ -78,6 +86,27 @@ async function main(): Promise<number> {
     if (values.version) {
       process.stdout.write(`${version()}\n`);
       return 0;
+    }
+    if (values.batch) {
+      if (
+        positionals.length > 0 ||
+        values.json ||
+        values.markdown ||
+        values["min-score"] !== undefined ||
+        values.timeout !== undefined
+      ) {
+        process.stderr.write(
+          "headgrade: --batch reads standard input and takes no other options\n",
+        );
+        return 2;
+      }
+      if (await runBatch(process.stdin, process.stdout)) return 0;
+      process.stderr.write(`headgrade: stopped after ${LIMITS.pages} pages\n`);
+      return 2;
+    }
+    if (values.json && values.markdown) {
+      process.stderr.write("headgrade: use either --json or --markdown, not both\n");
+      return 2;
     }
     const [target, ...extra] = positionals;
     if (!target || extra.length > 0) {
@@ -92,16 +121,29 @@ async function main(): Promise<number> {
       );
       return 2;
     }
-    const source = await load(target);
+    const timeoutText = values.timeout;
+    const timeoutSeconds = Number(timeoutText);
+    if (timeoutText !== undefined && !(timeoutSeconds > 0 && timeoutSeconds <= 3600)) {
+      process.stderr.write(
+        "headgrade: --timeout must be a number of seconds above 0 and up to 3600\n",
+      );
+      return 2;
+    }
+    // Timers need whole milliseconds, and 16.1 * 1000 is not exactly 16100.
+    const loadOptions =
+      timeoutText === undefined
+        ? undefined
+        : { timeoutMs: Math.max(1, Math.round(timeoutSeconds * 1000)) };
+    const source = await load(target, loadOptions);
     const page = parsePage(source.html);
     const { url } = source;
     const [image, crawlers] = await Promise.all([
-      previewImage(page, source),
+      previewImage(page, source, loadOptions),
       // A local file has no site, so it has no robots.txt to check.
       url
         ? Promise.all([
-            loadSiteFile("robots.txt", url),
-            loadSiteFile("llms.txt", url),
+            loadSiteFile("robots.txt", url, loadOptions),
+            loadSiteFile("llms.txt", url, loadOptions),
           ]).then(([robots, llms]) => checkCrawlers(url, robots, llms))
         : [],
     ]);
@@ -113,13 +155,7 @@ async function main(): Promise<number> {
     ];
     const points = score(findings);
     const passed = minimum === undefined || points >= minimum;
-    if (values.json && values.markdown) {
-      process.stderr.write("headgrade: --json and --markdown cannot be used together\n");
-      return 2;
-    }
-    if (values.markdown) {
-      process.stdout.write(`${markdown(source.label, points, findings)}\n`);
-    } else if (values.json) {
+    if (values.json) {
       const result = {
         version: version(),
         target,
@@ -129,6 +165,8 @@ async function main(): Promise<number> {
         findings,
       };
       process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    } else if (values.markdown) {
+      process.stdout.write(markdown(source.label, points, findings));
     } else {
       const paint = painter(useColor());
       const card = preview(page, source, image, paint);

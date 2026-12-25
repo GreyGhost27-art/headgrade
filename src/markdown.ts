@@ -1,8 +1,40 @@
-import type { Finding } from "./types.js";
+import { safe } from "./text.js";
+import type { Finding, Status } from "./types.js";
 
-const esc = (s: string) => s.replace(/\|/g, "\\|").replace(/\r?\n/g, "<br>");
+const LABEL: Record<Status, string> = {
+  pass: "✓ Pass",
+  warn: "! Warning",
+  fail: "✗ Fail",
+  info: "i Info",
+};
+
+/**
+ * Page text is untrusted. Inside a code span it cannot add links, HTML or
+ * mentions, so only backticks and table separators need care.
+ */
+function code(text: string): string {
+  const clean = safe(text.replace(/\s+/g, " "))
+    .trim()
+    // Keep a backslash from cancelling the escape on the separator after it.
+    .replace(/\\\|/g, "\\ |")
+    .replace(/\|/g, "\\|");
+  if (!clean) return "";
+  const longest = Math.max(0, ...(clean.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longest + 1);
+  return longest > 0 ? `${fence} ${clean} ${fence}` : `${fence}${clean}${fence}`;
+}
 
 export function markdown(label: string, points: number, findings: Finding[]): string {
-  const rows = findings.map((f) => `| ${f.severity} | ${f.score}/${f.weight} | ${esc(f.id)} | ${esc(f.message)}${f.hint ? `<br>${esc(f.hint)}` : ""} |`);
-  return [`## headgrade: ${esc(label)}`, "", `**Score: ${points}/100**`, "", "| Severity | Score | Check | Detail |", "| --- | ---: | --- | --- |", ...rows].join("\n");
+  const lines = [`## Headgrade: ${points}/100`, "", code(label)];
+  let group = "";
+  for (const finding of findings) {
+    if (finding.group !== group) {
+      group = finding.group;
+      lines.push("", `### ${group}`, "", "| Status | Result | Fix |", "|---|---|---|");
+    }
+    lines.push(
+      `| ${LABEL[finding.status]} | ${code(finding.message)} | ${code(finding.fix ?? "")} |`,
+    );
+  }
+  return `${lines.join("\n")}\n`;
 }

@@ -106,6 +106,18 @@ test("the command prints the card and the checks", async () => {
   assert.match(stdout, /\d+\/100/);
 });
 
+test("--timeout accepts decimals and stops slow requests", async () => {
+  const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
+  const run = (...args: string[]) => promisify(execFile)(process.execPath, [cli, ...args]);
+  // 16.1 * 1000 is not a whole number of milliseconds.
+  const { stdout } = await run("--timeout", "16.1", `${base}/social`);
+  assert.match(stdout, /Preview image loads at 1200 × 630/);
+  await assert.rejects(run("--timeout", "0.1", `${base}/slow-headers`), {
+    code: 2,
+    stderr: /timed out after 0\.1s/,
+  });
+});
+
 test("tells a missing site file from one that could not be read", async () => {
   const state = async (name: string) => (await loadSiteFile(name, `${base}/a/b`)).state;
   assert.equal(await state("robots.txt"), "found");

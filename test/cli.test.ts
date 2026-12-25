@@ -70,10 +70,32 @@ test("wrong commands and missing files exit with code 2", () => {
     ["--min-score", "8.5", good],
     ["--min-score", "", good],
     ["--min-score=-1", good],
+    ["--timeout", "0", good],
+    ["--timeout=-5", good],
+    ["--timeout", "abc", good],
+    ["--timeout", "", good],
+    ["--timeout", "Infinity", good],
+    ["--timeout", "3601", good],
   ]) {
     const result = run(...args);
     assert.equal(result.status, 2, args.join(" "));
     assert.match(result.stderr, /^headgrade:/);
     assert.equal(result.stdout, "");
   }
+});
+
+test("--timeout accepts a positive number and appears in --help", () => {
+  assert.equal(run("--timeout", "5", good).status, 0);
+  assert.equal(run("--timeout", "0.5", good).status, 0);
+  assert.match(run("--help").stdout, /--timeout/);
+});
+
+test("--markdown prints a Markdown report", () => {
+  const result = run("--markdown", good);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /^## Headgrade: 100\/100$/m);
+  assert.match(result.stdout, /^### Social$/m);
+  assert.equal(run("--markdown", "--min-score", "80", poor).status, 1);
+  assert.equal(run("--markdown", "--json", good).status, 2);
+  assert.match(run("--help").stdout, /--markdown/);
 });
