@@ -5,10 +5,12 @@ const clean = (text: string) => text.replace(/\s+/g, " ").trim();
 
 export function parsePage(html: string): Page {
   const page: Page = {
-    lang: undefined,    charset: undefined,
+    lang: undefined,
+    charset: undefined,
     titles: [],
     meta: new Map(),
     canonicals: [],
+    alternates: [],
     icons: [],
     h1s: [],
     jsonLd: [],
@@ -37,10 +39,15 @@ export function parsePage(html: string): Page {
         }
         else if (name === "img" && h1 !== undefined) h1 += ` ${attrs.alt ?? ""} `;
         else if (name === "meta") {
+          const contentType =
+            attrs["http-equiv"]?.trim().toLowerCase() === "content-type"
+              ? /charset\s*=\s*["']?([^\s;"']+)/i.exec(attrs.content ?? "")?.[1]
+              : undefined;
+          page.charset ??= attrs.charset?.trim() || contentType;
           // One tag can carry both, such as name="description" with
           // property="og:description".
-          page.charset ??= attrs.charset?.trim() || (/charset=([^;\s]+)/i.exec(attrs.content ?? "")?.[1]);        const keys = [attrs.name, attrs.property]
-            [attrs.name, attrs.property].map((key) => key?.trim().toLowerCase())
+          const keys = [attrs.name, attrs.property]
+            .map((key) => key?.trim().toLowerCase())
             .filter((key) => key !== undefined && key !== "");
           for (const key of new Set(keys as string[])) {
             const values = page.meta.get(key) ?? [];
@@ -51,6 +58,9 @@ export function parsePage(html: string): Page {
           const rels = (attrs.rel ?? "").toLowerCase().split(/\s+/);
           if (rels.includes("canonical")) {
             page.canonicals.push((attrs.href ?? "").trim());
+          }
+          if (rels.includes("alternate") && attrs.hreflang !== undefined) {
+            page.alternates.push({ lang: attrs.hreflang.trim(), href: (attrs.href ?? "").trim() });
           }
           if (rels.includes("icon")) {
             page.icons.push((attrs.href ?? "").trim());
