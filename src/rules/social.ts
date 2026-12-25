@@ -96,6 +96,19 @@ function ogUrl(page: Page): Result {
   if (!address) {
     return ["warn", "No og:url", 'Add <meta property="og:url" content="https://...">.'];
   }
+  const canonical = page.canonicals[0];
+  if (
+    canonical &&
+    isWebUrl(address) &&
+    isWebUrl(canonical) &&
+    new URL(address).href !== new URL(canonical).href
+  ) {
+    return [
+      "warn",
+      `og:url (${address}) does not match the canonical URL (${canonical})`,
+      "Make og:url and the canonical link the same URL.",
+    ];
+  }
   return isWebUrl(address)
     ? ["pass", "Social URL is set"]
     : [

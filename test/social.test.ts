@@ -56,6 +56,9 @@ const cases: [string, string, Status, Partial<typeof GOOD>, ImageResult?][] = [
   ["present with og:image:url", "og-image-alt", "pass", { image: og("image:url", "https://example.com/a.png") }],
   ["missing", "og-url", "warn", { url: "" }],
   ["relative", "og-url", "warn", { url: og("url", "/") }],
+  ["same as canonical", "og-url", "pass", { extra: '<link rel="canonical" href="https://example.com">' }],
+  ["different from canonical", "og-url", "warn", { extra: '<link rel="canonical" href="https://example.com/other">' }],
+  ["relative canonical", "og-url", "pass", { extra: '<link rel="canonical" href="/">' }],
   ["missing", "x-card", "warn", { card: "" }],
   ["unknown", "x-card", "warn", { card: card("huge") }],
 ];
