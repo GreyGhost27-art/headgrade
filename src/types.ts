@@ -1,3 +1,5 @@
+import type { ImageSize } from "./image.js";
+
 export type Status = "pass" | "warn" | "fail" | "info";
 
 export interface Finding {
@@ -28,3 +30,9 @@ export interface Source {
   /** X-Robots-Tag header, if the server sent one. */
   robotsHeader: string | undefined;
 }
+
+/** What happened when loading the og:image. */
+export type ImageResult =
+  | { state: "loaded"; size: ImageSize | undefined }
+  | { state: "failed"; reason: string }
+  | { state: "skipped" };

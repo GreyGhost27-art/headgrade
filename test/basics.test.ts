@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parsePage } from "../src/parse.js";
-import { report } from "../src/report.js";
+import { painter, report } from "../src/report.js";
 import { checkBasics } from "../src/rules/basics.js";
 import { score } from "../src/score.js";
 import type { Source, Status } from "../src/types.js";
@@ -89,5 +89,5 @@ test("score gives half points for a warning and ignores info", () => {
 
 test("page text cannot send terminal escape codes", () => {
   const findings = check({ canonical: '<link rel="canonical" href="\u001b[2Jbad\u0007">' });
-  assert.doesNotMatch(report("x\u001b]0;hi\u0007", 1, findings, false), /[\u001b\u0007]/);
+  assert.doesNotMatch(report("x\u001b]0;hi\u0007", 1, findings, painter(false)), /[\u001b\u0007]/);
 });

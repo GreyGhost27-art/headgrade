@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
-import type { Source } from "./types.js";
+import { imageSize } from "./image.js";
+import type { ImageResult, Source } from "./types.js";
 
 export class LoadError extends Error {}
 
@@ -11,13 +12,22 @@ export interface LoadOptions {
 const USER_AGENT =
   "headgrade (+https://github.com/GreyGhost27-art/headgrade)";
 
-export async function loadUrl(
+interface Download {
+  url: string;
+  type: string;
+  headers: Headers;
+  bytes: Buffer;
+}
+
+async function download(
   url: string,
-  { timeoutMs = 15_000, maxBytes = 5_000_000 }: LoadOptions = {},
-): Promise<Source> {
+  accept: string,
+  { timeoutMs = 15_000, maxBytes = 5_000_000 }: LoadOptions,
+  expected?: { type: RegExp; name: string },
+): Promise<Download> {
   try {
     const response = await fetch(url, {
-      headers: { "user-agent": USER_AGENT, accept: "text/html,*/*;q=0.8" },
+      headers: { "user-agent": USER_AGENT, accept },
       // Covers the body as well as the headers.
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -26,17 +36,12 @@ export async function loadUrl(
       await response.body?.cancel();
       throw new LoadError(`${url} returned HTTP ${response.status}`);
     }
-    if (type && !/text\/html|application\/xhtml\+xml/i.test(type)) {
+    if (expected && type && !expected.type.test(type)) {
       await response.body?.cancel();
-      throw new LoadError(`${url} is not an HTML page (${type})`);
+      throw new LoadError(`${url} is not ${expected.name} (${type})`);
     }
     const bytes = await readLimited(response, maxBytes, url);
-    return {
-      url: response.url,
-      label: response.url,
-      html: decode(bytes, type),
-      robotsHeader: response.headers.get("x-robots-tag") ?? undefined,
-    };
+    return { url: response.url, type, headers: response.headers, bytes };
   } catch (error) {
     if (error instanceof LoadError) throw error;
     const { name, message, cause } = error as Error;
@@ -45,6 +50,41 @@ export async function loadUrl(
     }
     const reason = cause instanceof Error ? cause.message : message;
     throw new LoadError(`Could not load ${url}: ${reason || message}`);
+  }
+}
+
+export async function loadUrl(
+  address: string,
+  options: LoadOptions = {},
+): Promise<Source> {
+  const { url, type, headers, bytes } = await download(
+    address,
+    "text/html,*/*;q=0.8",
+    options,
+    { type: /text\/html|application\/xhtml\+xml/i, name: "an HTML page" },
+  );
+  return {
+    url,
+    label: url,
+    html: decode(bytes, type),
+    robotsHeader: headers.get("x-robots-tag") ?? undefined,
+  };
+}
+
+/** Load the preview image. A problem is a finding, not an error. */
+export async function loadImage(
+  url: string,
+  options: LoadOptions = {},
+): Promise<ImageResult> {
+  try {
+    const { bytes } = await download(url, "image/*", {
+      maxBytes: 10_000_000,
+      ...options,
+    });
+    return { state: "loaded", size: imageSize(bytes) };
+  } catch (error) {
+    if (!(error instanceof LoadError)) throw error;
+    return { state: "failed", reason: error.message };
   }
 }
 

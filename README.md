@@ -2,7 +2,7 @@
 
 Grade any page's meta tags, link previews, structured data and AI crawler access from the command line.
 
-> **In development.** Only the basic checks work so far, and the package is not on npm.
+> **In development.** Only the basic and social checks work so far, and the package is not on npm.
 
 ## Try it
 
@@ -22,19 +22,25 @@ A pass earns all of a check's points, a warning earns half and a failure earns n
 |---|---|
 | Page can be indexed | 30 |
 | Title | 20 |
+| Preview image (`og:image`) | 20 |
 | Description | 15 |
 | Canonical URL | 10 |
 | Mobile viewport | 10 |
 | H1 heading | 10 |
+| Social title (`og:title`) | 10 |
+| Social description (`og:description`) | 10 |
 | Page language | 5 |
+| Social URL (`og:url`) | 5 |
+| X card type (`twitter:card`) | 5 |
 
 The length ranges for titles and descriptions are rules of thumb, not search engine limits.
+
+The link preview is an approximation. Each app draws its own. For a local file, the preview image is not loaded.
 
 Headgrade reads the HTML the server sends. It does not run JavaScript, so tags added in the browser are not seen.
 
 ## Planned
 
-- **Social:** Open Graph and X card tags, with a link preview in the terminal
 - **Structured data:** JSON-LD that parses and names its type
 - **AI access:** which AI search and training crawlers robots.txt allows
 

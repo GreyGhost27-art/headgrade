@@ -28,8 +28,12 @@ export function parsePage(html: string): Page {
         else if (name === "h1") h1 = "";
         else if (name === "img" && h1 !== undefined) h1 += ` ${attrs.alt ?? ""} `;
         else if (name === "meta") {
-          const key = (attrs.name ?? attrs.property)?.trim().toLowerCase();
-          if (key) {
+          // One tag can carry both, such as name="description" with
+          // property="og:description".
+          const keys = [attrs.name, attrs.property]
+            .map((key) => key?.trim().toLowerCase())
+            .filter((key) => key !== undefined && key !== "");
+          for (const key of new Set(keys as string[])) {
             const values = page.meta.get(key) ?? [];
             values.push(clean(attrs.content ?? ""));
             page.meta.set(key, values);

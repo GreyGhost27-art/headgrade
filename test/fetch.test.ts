@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
-import { load, loadUrl } from "../src/fetch.js";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { load, loadImage, loadUrl } from "../src/fetch.js";
 
 let base = "";
+const png = Buffer.alloc(24);
+png.write("\x89PNG\r\n\x1a\n", "latin1");
+png.writeUInt32BE(1200, 16);
+png.writeUInt32BE(630, 20);
 const server = createServer((req, res) => {
   const html = { "content-type": "text/html" };
   switch (req.url) {
@@ -16,6 +23,12 @@ const server = createServer((req, res) => {
       return res.writeHead(200, { "content-type": "text/html; charset=iso-8859-1" }).end(Buffer.from([0xe9]));
     case "/meta-charset":
       return res.writeHead(200, html).end(Buffer.concat([Buffer.from('<meta charset="iso-8859-1">'), Buffer.from([0xe9])]));
+    case "/image.png":
+      return res.writeHead(200, { "content-type": "image/png" }).end(png);
+    case "/social":
+      return res.writeHead(200, html).end(
+        `<title>Demo</title><meta property="og:title" content="Demo card"><meta property="og:image" content="${base}/image.png">`,
+      );
     case "/json":
       return res.writeHead(200, { "content-type": "application/json" }).end("{}");
     case "/big":
@@ -61,4 +74,24 @@ test("rejects bad responses with a clear message", async () => {
 
 test("a missing file suggests adding https://", async () => {
   await assert.rejects(load("example.com"), /include https/);
+});
+
+test("loads the preview image or explains why not", async () => {
+  assert.deepEqual(await loadImage(`${base}/image.png`), {
+    state: "loaded",
+    size: { width: 1200, height: 630 },
+  });
+  const missing = await loadImage(`${base}/missing.png`);
+  assert.equal(missing.state, "failed");
+  assert.match(missing.state === "failed" ? missing.reason : "", /HTTP 404/);
+});
+
+test("the command prints the card and the checks", async () => {
+  const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
+  // Not spawnSync: that would block the server in this process.
+  const { stdout } = await promisify(execFile)(process.execPath, [cli, `${base}/social`]);
+  assert.match(stdout, /image 1200 × 630/);
+  assert.match(stdout, /│ Demo card +│/);
+  assert.match(stdout, /Preview image loads at 1200 × 630/);
+  assert.match(stdout, /\d+\/100/);
 });
