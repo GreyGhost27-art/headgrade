@@ -80,20 +80,37 @@ function canonical({ canonicals }: Page, { url }: Source): Result {
   return ["pass", "Canonical URL is set"];
 }
 
+function validLanguage(tag: string): boolean {
+  try {
+    return Intl.getCanonicalLocales(tag).length === 1;
+  } catch {
+    return false;
+  }
+}
+
 function lang(page: Page): Result {
   if (!page.lang) {
     return ["warn", "No page language", 'Add one, such as <html lang="en">.'];
   }
-  try {
-    Intl.getCanonicalLocales(page.lang);
-    return ["pass", `Language is ${page.lang}`];
-  } catch {
-    return [
-      "warn",
-      `Language code is not valid: ${page.lang}`,
-      'Use a standard code, such as "en" or "pt-BR".',
-    ];
+  if (validLanguage(page.lang)) return ["pass", `Language is ${page.lang}`];
+  return [
+    "warn",
+    `Language code is not valid: ${page.lang}`,
+    'Use a standard code, such as "en" or "pt-BR".',
+  ];
+}
+
+function hreflang({ alternates }: Page): Result | undefined {
+  if (!alternates.length) return;
+  for (const { lang, href } of alternates) {
+    if (lang.toLowerCase() !== "x-default" && !validLanguage(lang)) {
+      return ["warn", `Invalid hreflang: ${lang || "(empty)"}`, 'Use a language tag such as "fr-CA", or "x-default".'];
+    }
+    if (!/^https?:\/\//i.test(href) || !URL.canParse(href)) {
+      return ["warn", `The alternate for ${lang} has no absolute web URL`, "Use the full http:// or https:// address."];
+    }
   }
+  return ["pass", "Alternate language links have valid tags and absolute web URLs"];
 }
 
 function viewport({ meta }: Page): Result {
@@ -163,11 +180,12 @@ function indexable({ meta }: Page, { robotsHeader }: Source): Result {
   return ["pass", "Page can be indexed"];
 }
 
-const RULES: [id: string, weight: number, check: (page: Page, source: Source) => Result][] = [
+const RULES: [id: string, weight: number, check: (page: Page, source: Source) => Result | undefined][] = [
   ["title", 20, title],
   ["description", 15, description],
   ["canonical", 10, canonical],
   ["lang", 5, lang],
+  ["hreflang", 5, hreflang],
   ["viewport", 10, viewport],
   ["h1", 10, h1],
   ["favicon", 5, favicon],
@@ -175,8 +193,10 @@ const RULES: [id: string, weight: number, check: (page: Page, source: Source) =>
 ];
 
 export function checkBasics(page: Page, source: Source): Finding[] {
-  return RULES.map(([id, weight, check]) => {
-    const [status, message, fix] = check(page, source);
-    return { id, group: "Basics", status, weight, message, ...(fix && { fix }) };
+  return RULES.flatMap(([id, weight, check]) => {
+    const result = check(page, source);
+    if (!result) return [];
+    const [status, message, fix] = result;
+    return [{ id, group: "Basics", status, weight, message, ...(fix && { fix }) }];
   });
 }

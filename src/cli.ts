@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { LIMITS, runBatch } from "./batch.js";
 import { load, loadImage, loadSiteFile, LoadError } from "./fetch.js";
 import { parsePage } from "./parse.js";
 import { firstMeta, preview } from "./preview.js";
@@ -17,10 +18,12 @@ and crawler access
 
 Usage
   headgrade [options] <url or HTML file>
+  headgrade --batch < pages.jsonl
 
 Options
   --json         Print the result as JSON
   --min-score N  Exit with code 1 if the score is below N (0 to 100)
+  --batch        Check pages from standard input, without using the network
   -h, --help     Show this help
   -v, --version  Show the version
 
@@ -67,6 +70,7 @@ async function main(): Promise<number> {
         version: { type: "boolean", short: "v" },
         json: { type: "boolean" },
         "min-score": { type: "string" },
+        batch: { type: "boolean" },
       },
     });
     if (values.help) {
@@ -76,6 +80,17 @@ async function main(): Promise<number> {
     if (values.version) {
       process.stdout.write(`${version()}\n`);
       return 0;
+    }
+    if (values.batch) {
+      if (positionals.length > 0 || values.json || values["min-score"] !== undefined) {
+        process.stderr.write(
+          "headgrade: --batch reads standard input and takes no other options\n",
+        );
+        return 2;
+      }
+      if (await runBatch(process.stdin, process.stdout)) return 0;
+      process.stderr.write(`headgrade: stopped after ${LIMITS.pages} pages\n`);
+      return 2;
     }
     const [target, ...extra] = positionals;
     if (!target || extra.length > 0) {

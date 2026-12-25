@@ -41,7 +41,7 @@ function ogImage(page: Page, image: ImageResult | undefined): Result {
     ];
   }
   if (!image || image.state === "skipped") {
-    return ["pass", "Preview image is set (not loaded for a local file)"];
+    return ["pass", "Preview image is set (not loaded)"];
   }
   if (image.state === "failed") {
     return ["fail", `Preview image did not load: ${image.reason}`, "Check that the image is public."];
