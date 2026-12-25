@@ -52,6 +52,7 @@ const cases: [string, string, Status, Partial<typeof GOOD>, ImageResult?][] = [
   ["missing", "og-image-alt", "warn", { imageAlt: "" }],
   ["empty", "og-image-alt", "warn", { imageAlt: og("image:alt", "   ") }],
   ["set", "og-image-alt", "pass", {}],
+  ["only twitter:image:alt", "og-image-alt", "pass", { imageAlt: '<meta name="twitter:image:alt" content="Example">' }],
   ["present with og:image:url", "og-image-alt", "pass", { image: og("image:url", "https://example.com/a.png") }],
   ["missing", "og-url", "warn", { url: "" }],
   ["relative", "og-url", "warn", { url: og("url", "/") }],
