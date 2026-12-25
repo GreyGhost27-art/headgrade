@@ -2,7 +2,7 @@
 
 Grade any page's meta tags, link previews, structured data and AI crawler access from the command line.
 
-> **In development.** The package is not on npm yet, and JSON output and the GitHub Action are still to come.
+> **In development.** The package is not on npm yet, and there is no release yet.
 
 ## Try it
 
@@ -13,6 +13,27 @@ node build/src/cli.js https://example.com
 ```
 
 It also accepts a local HTML file, such as `dist/index.html`.
+
+| Option | Effect |
+|---|---|
+| `--json` | Print the result as JSON |
+| `--min-score N` | Exit with code 1 if the score is below N |
+
+Exit code 2 means the page could not be loaded or the command was wrong.
+
+## GitHub Action
+
+Grade a page in CI and fail the job when the score is too low:
+
+```yaml
+- uses: actions/checkout@v7
+- uses: GreyGhost27-art/headgrade@main
+  with:
+    target: dist/index.html
+    min-score: 80
+```
+
+`target` can also be a URL. The report appears in the job summary, and the `score` output holds the number. The runner needs Node 20.19 or newer, which GitHub's hosted runners include.
 
 ## Score
 

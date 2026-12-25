@@ -4,17 +4,21 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
+// Tests run from build/test, two levels below the project.
+const path = (file: string) =>
+  fileURLToPath(new URL(`../../${file}`, import.meta.url));
+const good = path("test/fixtures/good.html");
+const poor = path("test/fixtures/poor.html");
 const run = (...args: string[]) =>
-  spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+  spawnSync(process.execPath, [path("build/src/cli.js"), ...args], {
+    encoding: "utf8",
+  });
+const { version } = JSON.parse(readFileSync(path("package.json"), "utf8"));
 
 test("--version prints the package version", () => {
-  const pkg = JSON.parse(
-    readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
-  );
   const result = run("--version");
   assert.equal(result.status, 0);
-  assert.equal(result.stdout.trim(), pkg.version);
+  assert.equal(result.stdout.trim(), version);
 });
 
 test("--help prints usage", () => {
@@ -23,8 +27,53 @@ test("--help prints usage", () => {
   assert.match(result.stdout, /Usage/);
 });
 
-test("an unknown option exits with code 2", () => {
-  const result = run("--nope");
-  assert.equal(result.status, 2);
-  assert.match(result.stderr, /headgrade:/);
+test("a good local file scores 100", () => {
+  const result = run(good);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /^100\/100$/m);
+});
+
+test("--json prints only JSON", () => {
+  const result = run("--json", good);
+  assert.equal(result.status, 0);
+  const data = JSON.parse(result.stdout);
+  assert.deepEqual(Object.keys(data), ["version", "target", "url", "score", "findings"]);
+  assert.equal(data.version, version);
+  assert.equal(data.target, good);
+  assert.equal(data.url, null);
+  assert.equal(data.score, 100);
+  assert.deepEqual(Object.keys(data.findings[0]), ["id", "group", "status", "weight", "message"]);
+});
+
+test("--min-score sets the exit code and still prints the report", () => {
+  const { score } = JSON.parse(run("--json", poor).stdout);
+  assert.ok(score > 0 && score < 100);
+  assert.equal(run("--min-score", String(score), poor).status, 0);
+  const below = run("--min-score", String(score + 1), poor);
+  assert.equal(below.status, 1);
+  assert.match(below.stdout, /\/100/);
+  assert.match(below.stderr, new RegExp(`${score} is below the minimum of ${score + 1}`));
+
+  const json = run("--json", "--min-score", "100", poor);
+  assert.equal(json.status, 1);
+  assert.equal(JSON.parse(json.stdout).passed, false);
+  assert.equal(JSON.parse(run("--json", "--min-score", "100", good).stdout).passed, true);
+});
+
+test("wrong commands and missing files exit with code 2", () => {
+  for (const args of [
+    ["--nope"],
+    [],
+    [good, poor],
+    ["missing.html"],
+    ["--min-score", "101", good],
+    ["--min-score", "8.5", good],
+    ["--min-score", "", good],
+    ["--min-score=-1", good],
+  ]) {
+    const result = run(...args);
+    assert.equal(result.status, 2, args.join(" "));
+    assert.match(result.stderr, /^headgrade:/);
+    assert.equal(result.stdout, "");
+  }
 });
