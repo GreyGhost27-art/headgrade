@@ -238,6 +238,7 @@ const RULES: [id: string, weight: number, check: (page: Page, source: Source) =>
   ["h1", 10, h1],
   ["favicon", 5, favicon],
   ["indexable", 30, indexable],
+  ["snippet", 0, snippet],
 ];
 
 export function checkBasics(page: Page, source: Source): Finding[] {
