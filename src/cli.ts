@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { load, LoadError } from "./fetch.js";
+import { load, loadImage, LoadError } from "./fetch.js";
 import { parsePage } from "./parse.js";
-import { report } from "./report.js";
+import { firstMeta, preview } from "./preview.js";
+import { painter, report } from "./report.js";
 import { checkBasics } from "./rules/basics.js";
+import { checkSocial } from "./rules/social.js";
 import { score } from "./score.js";
+import type { ImageResult, Page, Source } from "./types.js";
 
-const HELP = `headgrade: grade a page's meta tags from the command line
+const HELP = `headgrade: grade a page's meta tags and link preview from the command line
 
 Usage
   headgrade <url or HTML file>
@@ -35,6 +38,20 @@ function useColor(): boolean {
   return process.stdout.isTTY === true;
 }
 
+async function previewImage(
+  page: Page,
+  source: Source,
+): Promise<ImageResult | undefined> {
+  const address = firstMeta(page, "og:image", "og:image:url", "og:image:secure_url");
+  if (!address) return undefined;
+  // A local build may point at an image that is not published yet.
+  if (!source.url) return { state: "skipped" };
+  if (!/^https?:\/\//i.test(address) || !URL.canParse(address)) {
+    return { state: "failed", reason: "not a full web address" };
+  }
+  return loadImage(address);
+}
+
 async function main(): Promise<number> {
   try {
     const { values, positionals } = parseArgs({
@@ -58,9 +75,13 @@ async function main(): Promise<number> {
       return 2;
     }
     const source = await load(target);
-    const findings = checkBasics(parsePage(source.html), source);
+    const page = parsePage(source.html);
+    const image = await previewImage(page, source);
+    const findings = [...checkBasics(page, source), ...checkSocial(page, image)];
+    const paint = painter(useColor());
+    const card = preview(page, source, image, paint);
     process.stdout.write(
-      report(source.label, score(findings), findings, useColor()),
+      report(source.label, score(findings), findings, paint, card),
     );
     return 0;
   } catch (error) {
