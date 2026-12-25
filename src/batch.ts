@@ -53,6 +53,13 @@ async function* readLines(
   if (size > 0) yield take();
 }
 
+/** JSON on one line, even for readers that also split on Unicode line breaks. */
+const toLine = (value: object) =>
+  JSON.stringify(value).replace(
+    /[\u0085\u2028\u2029]/g,
+    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+
 /**
  * Checks pages in a separate thread. A page that takes too long or too much
  * memory stops that thread, and the next page gets a new one.
@@ -125,7 +132,7 @@ export async function runBatch(
         text === TOO_LONG
           ? { error: `line is larger than ${limits.lineBytes} bytes` }
           : await checker.check(text);
-      if (!output.write(`${JSON.stringify({ line, ...outcome })}\n`)) {
+      if (!output.write(`${toLine({ line, ...outcome })}\n`)) {
         await once(output, "drain");
       }
     }

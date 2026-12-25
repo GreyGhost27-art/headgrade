@@ -124,6 +124,19 @@ test("page text in messages is short and clean", async () => {
   }
 });
 
+test("Unicode line breaks do not split a result", () => {
+  const breaks = "a\u0085b\u2028c\u2029d";
+  const url = `https://example.com/${breaks}`;
+  const result = spawnSync(process.execPath, [cli, "--batch"], {
+    input: page({ url, html: `<html lang="${breaks}">` }),
+    encoding: "utf8",
+  });
+  assert.doesNotMatch(result.stdout, /[\u0085\u2028\u2029]/);
+  const data = JSON.parse(result.stdout);
+  assert.equal(data.url, url);
+  assert.match(finding(data, "lang").message, /\u2028c\u2029d$/);
+});
+
 test("a line over the limit is skipped without stopping the run", async () => {
   const { results } = await batch([page({ html: "a".repeat(5000) }), page({ html: "" })], {
     lineBytes: 1000,
