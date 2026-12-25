@@ -81,7 +81,7 @@ function ogImageAlt(page: Page): Result | undefined {
   if (!firstMeta(page, "og:image", "og:image:url", "og:image:secure_url")) {
     return undefined;
   }
-  if (firstMeta(page, "og:image:alt")) {
+  if (firstMeta(page, "og:image:alt", "twitter:image:alt")) {
     return ["pass", "Preview image alt text is set"];
   }
   return [
