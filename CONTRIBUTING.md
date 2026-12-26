@@ -13,4 +13,4 @@ A new check needs one passing test, one failing test, and a link to the document
 
 Headgrade is free for noncommercial use and sold under a [commercial license](COMMERCIAL.md) for everything else.
 
-You keep the copyright to your contribution. By opening a pull request, you license it under the [Apache License 2.0](LICENSE-APACHE), which lets the project include it in both the noncommercial and the paid versions.
+You keep the copyright to your contribution. By opening a pull request, you license it under the [Apache License 2.0](licenses/contributions-apache-2.0.txt), which lets the project include it in both the noncommercial and the paid versions.

@@ -12,6 +12,6 @@ Headgrade is free for noncommercial use under the [PolyForm Noncommercial Licens
 
 This table is a summary. The [license](LICENSE) is what counts.
 
-To buy a commercial license, contact [Grey Labs](https://greylabs.space). Please don't share private details in a public issue.
+A commercial license costs **US$10 a month per business**. [Buy one from Grey Labs](https://greylabs.space/headgrade/).
 
-Version 1.0.0 was released under the [Apache License 2.0](LICENSE-APACHE) and stays available under those terms.
+To include a copy of Headgrade in something you give to customers, contact Grey Labs first. Please don't share private details in a public issue.
