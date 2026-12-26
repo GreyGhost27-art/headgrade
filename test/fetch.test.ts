@@ -80,6 +80,21 @@ test("rejects bad responses with a clear message", async () => {
   await assert.rejects(load("http://127.0.0.1:1/"), /Could not load/);
 });
 
+for (const [code, message] of [
+  ["ENOTFOUND", "No site found at example.invalid. Check the spelling."],
+  ["ECONNREFUSED", "Could not connect to example.invalid:8080. Check that the server is running."],
+  ["ECONNRESET", "Could not load http://example.invalid:8080/page: connection failed"],
+]) {
+  test(`explains a failed fetch with ${code}`, async (t) => {
+    t.mock.method(globalThis, "fetch", async () => {
+      const cause = Object.assign(new Error("connection failed"), { code });
+      throw new TypeError("fetch failed", { cause });
+    });
+
+    await assert.rejects(loadUrl("http://example.invalid:8080/page"), { message });
+  });
+}
+
 test("a missing file suggests adding https://", async () => {
   await assert.rejects(load("example.com"), /include https/);
 });
