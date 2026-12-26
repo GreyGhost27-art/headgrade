@@ -36,6 +36,39 @@ test("a good page passes everything and scores 100", () => {
   assert.equal(score(findings), 100);
 });
 
+test("app-shell: counts readable HTML and keeps a possible shell out of the score", () => {
+  const headings = "<h1>Hel<em>lo</em> world</h1>";
+  const body = `${headings}<div id="root"> </div>
+    <p hidden>Hidden words do not count</p>
+    <template><p>Template words do not count</p></template>
+    <script type="application/json">"Embedded data does not count"</script>`;
+  const findings = check({ h1: body, extra: '<script type="module" src="./app.js"></script>' });
+  const finding = findings.find((item) => item.id === "app-shell");
+  assert.equal(finding?.status, "info");
+  assert.equal(finding?.weight, 0);
+  assert.match(finding?.message ?? "", /with 2 readable words/);
+  assert.equal(score(findings), 100);
+});
+
+test("app-shell: short static pages, server-rendered apps and pages with readable content stay quiet", () => {
+  const app = '<script src="./app.js"></script>';
+  for (const h1 of [
+    `<h1>Contact</h1>${app}`,
+    `<div id="app"><h1>Contact</h1></div>${app}`,
+    `<div id="app"><svg><title>Chart</title></svg></div>${app}`,
+    '<h1>Contact</h1><div id="root"></div><script type="application/json" src="./data.json"></script>',
+    `<div id="__next"></div><p>One two three four five six seven eight nine ten more</p>${app}`,
+  ]) {
+    assert.equal(check({ h1 }).find((item) => item.id === "app-shell"), undefined, h1);
+  }
+});
+
+test("app-shell: recognizes an inline script and an empty mount", () => {
+  const finding = check({ h1: '<main id="app"></main><script>loadApp()</script>' })
+    .find((item) => item.id === "app-shell");
+  assert.match(finding?.message ?? "", /with 0 readable words/);
+});
+
 const cases: [string, string, Status, Partial<typeof GOOD>, Partial<Source>?][] = [
   ["missing title", "title", "fail", { title: "" }],
   ["empty title", "title", "fail", { title: "<title> </title>" }],

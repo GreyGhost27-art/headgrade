@@ -190,6 +190,16 @@ function indexable({ meta }: Page, { robotsHeader }: Source): Result {
   return ["pass", "Page can be indexed"];
 }
 
+function appShell({ appShellWords }: Page): Result | undefined {
+  if (appShellWords === undefined) return;
+  const words = appShellWords === 1 ? "word" : "words";
+  return [
+    "info",
+    `Possible JavaScript app shell with ${appShellWords} readable ${words} in the initial HTML`,
+    "Render important content on the server or pre-render it so crawlers can read it without running JavaScript.",
+  ];
+}
+
 const RULES: [id: string, weight: number, check: (page: Page, source: Source) => Result | undefined][] = [
   ["title", 20, title],
   ["description", 15, description],
@@ -201,6 +211,7 @@ const RULES: [id: string, weight: number, check: (page: Page, source: Source) =>
   ["h1", 10, h1],
   ["favicon", 5, favicon],
   ["indexable", 30, indexable],
+  ["app-shell", 0, appShell],
 ];
 
 export function checkBasics(page: Page, source: Source): Finding[] {

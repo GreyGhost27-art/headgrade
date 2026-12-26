@@ -2,6 +2,14 @@ import { Parser } from "htmlparser2";
 import type { Page } from "./types.js";
 
 const clean = (text: string) => text.replace(/\s+/g, " ").trim();
+const nonContent = new Set(["head", "title", "script", "style", "template", "svg"]);
+const blocks = new Set([
+  "article", "br", "div", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "li", "main",
+  "nav", "p", "section", "td", "th",
+]);
+const mounts = new Set(["app", "root", "__next", "__nuxt"]);
+const wordSegments = new Intl.Segmenter(undefined, { granularity: "word" });
+const TEXT_LIMIT = 4096;
 
 export function parsePage(html: string): Page {
   const page: Page = {
@@ -15,6 +23,12 @@ export function parsePage(html: string): Page {
     h1s: [],
     jsonLd: [],
   };
+  const hiddenStack: boolean[] = [];
+  let bodyText = "";
+  let mountDepth: number | undefined;
+  let emptyMount = false;
+  let hasScript = false;
+  let inlineScript = false;
   let svgDepth = 0;
   let templateDepth = 0;
   let title: string | undefined;
@@ -24,8 +38,25 @@ export function parsePage(html: string): Page {
   const parser = new Parser(
     {
       onopentag(name, attrs) {
+        const hidden = hiddenStack.at(-1) === true || Object.hasOwn(attrs, "hidden");
+        const ignoreText = nonContent.has(name);
+        if (!hidden && (!ignoreText || name === "svg")) {
+          mountDepth = undefined;
+          if ((name === "div" || name === "main") && mounts.has(attrs.id ?? "")) {
+            mountDepth = hiddenStack.length;
+          }
+          if (blocks.has(name) && bodyText.length <= TEXT_LIMIT) bodyText += " ";
+        }
+        hiddenStack.push(hidden || ignoreText);
         if (name === "template") templateDepth++;
         if (templateDepth > 0) return;
+        if (name === "script" && svgDepth === 0) {
+          const type = (attrs.type ?? "").split(";")[0]!.trim().toLowerCase();
+          if (!type || type === "module" || /^(text|application)\/(java|ecma)script$/.test(type)) {
+            if (attrs.src?.trim()) hasScript = true;
+            else inlineScript = true;
+          }
+        }
         if (name === "svg") svgDepth++;
         else if (name === "html") page.lang ??= attrs.lang?.trim();
         // An SVG <title> labels an image; it is not the page title.
@@ -69,13 +100,25 @@ export function parsePage(html: string): Page {
       },
       ontext(text) {
         if (templateDepth > 0) return;
+        if (inlineScript && text.trim()) hasScript = true;
+        if (!hiddenStack.at(-1)) {
+          if (text.trim()) mountDepth = undefined;
+          if (bodyText.length <= TEXT_LIMIT) bodyText += text.slice(0, TEXT_LIMIT + 1 - bodyText.length);
+        }
         if (jsonLd !== undefined) jsonLd += text;
         else if (title !== undefined) title += text;
         else if (h1 !== undefined && svgDepth === 0) h1 += text;
       },
       onclosetag(name) {
+        const hidden = hiddenStack.pop();
+        if (mountDepth === hiddenStack.length) {
+          emptyMount = true;
+          mountDepth = undefined;
+        }
+        if (!hidden && blocks.has(name) && bodyText.length <= TEXT_LIMIT) bodyText += " ";
         if (name === "template") templateDepth = Math.max(0, templateDepth - 1);
         if (templateDepth > 0) return;
+        if (name === "script") inlineScript = false;
         if (name === "svg") svgDepth = Math.max(0, svgDepth - 1);
         else if (name === "script" && jsonLd !== undefined) {
           page.jsonLd.push(jsonLd);
@@ -92,5 +135,13 @@ export function parsePage(html: string): Page {
     { decodeEntities: true },
   );
   parser.end(html);
+  if (emptyMount && hasScript && bodyText.length <= TEXT_LIMIT) {
+    let words = 0;
+    for (const segment of wordSegments.segment(bodyText)) {
+      if (segment.isWordLike) words++;
+      if (words > 10) return page;
+    }
+    page.appShellWords = words;
+  }
   return page;
 }
