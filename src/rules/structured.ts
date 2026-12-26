@@ -15,6 +15,54 @@ const hasSchemaContext = (node: Node) =>
 const types = (node: Node) =>
   list(node["@type"]).filter((type): type is string => typeof type === "string" && type !== "");
 
+const articleTypes = new Set(["Article", "NewsArticle", "BlogPosting"]);
+
+type ArticleDate = { day: string } & (
+  | { precision: "date" }
+  | { precision: "local" | "zoned"; timestamp: number }
+);
+
+function articleDate(value: unknown): ArticleDate | undefined {
+  if (typeof value !== "string") return;
+  const match =
+    /^(\d{4}-\d{2}-\d{2})(?:T((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?)?$/.exec(value);
+  if (!match || match[0] !== value) return;
+  const [, day, time, zone] = match;
+  const midnight = new Date(`${day}T00:00:00Z`);
+  if (!Number.isFinite(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== day) return;
+  if (!time) return { day, precision: "date" };
+  const timestamp = Date.parse(`${day}T${time}${zone ?? "Z"}`);
+  if (Number.isFinite(timestamp)) return { day, timestamp, precision: zone ? "zoned" : "local" };
+}
+
+function articleDateProblems(node: Node, now: Date): string[] {
+  const problems: string[] = [];
+  const today = now.toISOString().slice(0, 10);
+  const read = (key: "datePublished" | "dateModified") => {
+    const value = node[key];
+    if (value === undefined) {
+      if (key === "datePublished") problems.push("Missing datePublished");
+      return;
+    }
+    const date = articleDate(value);
+    if (!date) problems.push(`${key} is not a valid date`);
+    else if (date.precision === "zoned" ? date.timestamp > now.getTime() : date.day > today) {
+      problems.push(`${key} is in the future`);
+    }
+    return date;
+  };
+  const published = read("datePublished");
+  const modified = read("dateModified");
+  if (published && modified) {
+    const earlier =
+      published.precision !== "date" && modified.precision === published.precision
+        ? modified.timestamp < published.timestamp
+        : modified.day < published.day;
+    if (earlier) problems.push("dateModified is earlier than datePublished");
+  }
+  return problems;
+}
+
 /** Items a block describes. An item with only an @id refers to another one. */
 function items(node: Node): unknown[] {
   if (!("@graph" in node)) return [node];
@@ -23,7 +71,7 @@ function items(node: Node): unknown[] {
   );
 }
 
-export function checkStructured(page: Page): Finding[] {
+export function checkStructured(page: Page, now = new Date()): Finding[] {
   const group = "Structured data";
   const syntax = { id: "json-ld", group, weight: 10 };
   if (page.jsonLd.length === 0) {
@@ -91,6 +139,22 @@ export function checkStructured(page: Page): Finding[] {
       ...shape,
       status: "pass",
       message: `Describes: ${[...new Set(named)].join(", ")}`,
+    });
+  }
+  const articleProblems = described
+    .filter(isNode)
+    .filter((node) =>
+      types(node).some((type) => articleTypes.has(type.replace(/^https?:\/\/(www\.)?schema\.org\//i, ""))),
+    )
+    .flatMap((node) => articleDateProblems(node, now));
+  if (articleProblems.length > 0) {
+    findings.push({
+      id: "article-dates",
+      group,
+      status: "info",
+      weight: 0,
+      message: [...new Set(articleProblems)].join(". "),
+      fix: "Use ISO 8601 dates for articles and include a time zone when giving the time.",
     });
   }
   return findings;
