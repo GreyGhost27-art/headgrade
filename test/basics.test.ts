@@ -171,3 +171,18 @@ test("page text cannot send terminal escape codes", () => {
   const findings = check({ canonical: '<link rel="canonical" href="\u001b[2Jbad\u0007">' });
   assert.doesNotMatch(report("x\u001b]0;hi\u0007", 1, findings, painter(false)), /[\u001b\u0007]/);
 });
+
+test("viewport warns only for a numeric maximum-scale below two", () => {
+  for (const value of ["0", ".5", "1", "1.0", "1.99", "2", "5", "-1", "1px", ""]) {
+    const viewport = `<meta name="viewport" content="width=device-width, Maximum-Scale = ${value}">`;
+    const result = check({ viewport }).find(f => f.id === "viewport");
+    assert.ok(result);
+    assert.equal(result.weight, 10);
+    if (["0", ".5", "1", "1.0", "1.99"].includes(value)) {
+      assert.equal(result.status, "warn", value);
+      assert.match(result.fix ?? "", /maximum-scale/);
+    } else {
+      assert.equal(result.status, "pass", value);
+    }
+  }
+});

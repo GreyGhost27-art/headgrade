@@ -135,6 +135,11 @@ function viewport({ meta }: Page): Result {
   if (/user-scalable\s*=\s*(no|0)\b/i.test(text)) {
     return ["warn", "Viewport blocks zooming", "Remove user-scalable=no."];
   }
+  // https://www.w3.org/WAI/standards-guidelines/act/rules/b4f0c3/
+  const scale = /(?:^|[,;\s])maximum-scale\s*=\s*(\d+(?:\.\d*)?|\.\d+)(?=$|[,;\s])/i.exec(text);
+  if (scale && Number(scale[1]) < 2) {
+    return ["warn", "Viewport limits zooming", "Remove maximum-scale to allow zooming."];
+  }
   return ["pass", "Mobile viewport is set"];
 }
 
