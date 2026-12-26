@@ -171,3 +171,16 @@ test("page text cannot send terminal escape codes", () => {
   const findings = check({ canonical: '<link rel="canonical" href="\u001b[2Jbad\u0007">' });
   assert.doesNotMatch(report("x\u001b]0;hi\u0007", 1, findings, painter(false)), /[\u001b\u0007]/);
 });
+
+test("meta refresh reports a destination without changing the score", () => {
+  const extra = `<meta http-equiv="Refresh" content="0; URL = '/next?a=1;b=2'">`;
+  const result = check({ extra }).find(f => f.id === "meta-refresh");
+  assert.equal(result?.status, "info");
+  assert.equal(result?.weight, 0);
+  assert.ok(result?.message.includes("/next?a=1;b=2"));
+  assert.match(result?.fix ?? "", /server-side/);
+  assert.equal(score(check({ extra })), score(check()));
+  for (const html of ["", `<noscript>${extra}</noscript>`, '<meta http-equiv="refresh" content="30">']) {
+    assert.ok(!check({ extra: html }).some(f => f.id === "meta-refresh"));
+  }
+});

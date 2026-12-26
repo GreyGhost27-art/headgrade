@@ -229,6 +229,11 @@ function snippet({ meta }: Page, { robotsHeader }: Source): Result | undefined {
   return undefined;
 }
 
+function metaRefresh({ refreshUrl }: Page): Result | undefined {
+  if (!refreshUrl) return;
+  return ["info", `Meta refresh redirects to ${refreshUrl}`, "Use a server-side redirect instead."];
+}
+
 function appShell({ appShellWords }: Page): Result | undefined {
   if (appShellWords === undefined) return;
   const words = appShellWords === 1 ? "word" : "words";
@@ -251,6 +256,7 @@ const RULES: [id: string, weight: number, check: (page: Page, source: Source) =>
   ["favicon", 5, favicon],
   ["indexable", 30, indexable],
   ["snippet", 0, snippet],
+  ["meta-refresh", 0, metaRefresh],
   ["app-shell", 0, appShell],
 ];
 

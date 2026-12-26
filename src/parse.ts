@@ -30,6 +30,7 @@ export function parsePage(html: string): Page {
   let hasScript = false;
   let inlineScript = false;
   let svgDepth = 0;
+  let noscriptDepth = 0;
   let templateDepth = 0;
   let title: string | undefined;
   let h1: string | undefined;
@@ -48,6 +49,7 @@ export function parsePage(html: string): Page {
           if (blocks.has(name) && bodyText.length <= TEXT_LIMIT) bodyText += " ";
         }
         hiddenStack.push(hidden || ignoreText);
+        if (name === "noscript") noscriptDepth++;
         if (name === "template") templateDepth++;
         if (templateDepth > 0) return;
         if (name === "script" && svgDepth === 0) {
@@ -70,6 +72,11 @@ export function parsePage(html: string): Page {
         }
         else if (name === "img" && h1 !== undefined) h1 += ` ${attrs.alt ?? ""} `;
         else if (name === "meta") {
+          if (!noscriptDepth && attrs["http-equiv"]?.trim().toLowerCase() === "refresh") {
+            const target = /^\s*\d+(?:\.\d+)?\s*[;,]\s*url\s*=\s*(.+)$/i.exec(attrs.content ?? "");
+            const url = target?.[1]?.trim().replace(/^(['"])(.*)\1$/, "$2").trim();
+            if (url) page.refreshUrl ??= url;
+          }
           const contentType =
             attrs["http-equiv"]?.trim().toLowerCase() === "content-type"
               ? /charset\s*=\s*["']?([^\s;"']+)/i.exec(attrs.content ?? "")?.[1]
@@ -110,6 +117,7 @@ export function parsePage(html: string): Page {
         else if (h1 !== undefined && svgDepth === 0) h1 += text;
       },
       onclosetag(name) {
+        if (name === "noscript") noscriptDepth = Math.max(0, noscriptDepth - 1);
         const hidden = hiddenStack.pop();
         if (mountDepth === hiddenStack.length) {
           emptyMount = true;
