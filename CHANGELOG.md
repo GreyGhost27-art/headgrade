@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.0
+
+Four new checks. They are information only, so scores don't change.
+
+- **AI user requests:** shows whether robots.txt allows ChatGPT-User, Claude-User and Perplexity-User, which visit a page when a user asks
+- **Snippet limits:** reports `nosnippet` and `max-snippet`, which limit the text search results can show
+- **Article dates:** reports missing, invalid or future dates in JSON-LD articles, and changes dated before publication
+- **Possible app shell:** reports a page that looks almost empty until JavaScript runs
+
+### Thank you
+
+- @aaqilmohamedkt for AI user requests and snippet limits
+- @ShahadatTest for article dates and possible app shells
+
 ## 2.0.1
 
 - Grey Labs is now named as the copyright owner.
