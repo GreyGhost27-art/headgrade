@@ -4,6 +4,7 @@ import type { Finding, SiteFile } from "../types.js";
 // Purposes are from each company's own crawler documentation.
 const SEARCH = ["OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"];
 const TRAINING = ["GPTBot", "ClaudeBot", "Google-Extended"];
+const USER = ["ChatGPT-User", "Claude-User", "Perplexity-User"];
 
 function access(label: string, crawlers: string[], allowed: (name: string) => boolean) {
   const yes = crawlers.filter(allowed);
@@ -62,6 +63,17 @@ export function checkCrawlers(
       message: training.message,
       ...(training.blocked && {
         fix: "Your choice. This is separate from AI search.",
+      }),
+    });
+    const user = access("AI user requests", USER, allowed);
+    findings.push({
+      ...info,
+      id: "ai-user",
+      message:
+        user.message +
+        ". These agents visit when a user asks; some may not follow robots.txt.",
+      ...(user.blocked && {
+        fix: "Your choice. Blocking these can stop AI assistants fetching the page for a user.",
       }),
     });
   }
