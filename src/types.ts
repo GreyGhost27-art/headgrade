@@ -24,6 +24,8 @@ export interface Page {
   h1s: string[];
   /** Text of each JSON-LD script. */
   jsonLd: string[];
+  /** Count of readable words when the initial HTML looks like an empty app shell. */
+  appShellWords?: number;
 }
 
 export interface Source {

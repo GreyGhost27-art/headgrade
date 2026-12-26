@@ -227,6 +227,16 @@ function snippet({ meta }: Page, { robotsHeader }: Source): Result | undefined {
   return undefined;
 }
 
+function appShell({ appShellWords }: Page): Result | undefined {
+  if (appShellWords === undefined) return;
+  const words = appShellWords === 1 ? "word" : "words";
+  return [
+    "info",
+    `Possible JavaScript app shell with ${appShellWords} readable ${words} in the initial HTML`,
+    "Render important content on the server or pre-render it so crawlers can read it without running JavaScript.",
+  ];
+}
+
 const RULES: [id: string, weight: number, check: (page: Page, source: Source) => Result | undefined][] = [
   ["title", 20, title],
   ["description", 15, description],
@@ -239,6 +249,7 @@ const RULES: [id: string, weight: number, check: (page: Page, source: Source) =>
   ["favicon", 5, favicon],
   ["indexable", 30, indexable],
   ["snippet", 0, snippet],
+  ["app-shell", 0, appShell],
 ];
 
 export function checkBasics(page: Page, source: Source): Finding[] {

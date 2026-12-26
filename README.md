@@ -116,6 +116,8 @@ The link preview is an approximation. Each app draws its own. For a local file, 
 
 Headgrade reads the HTML the server sends. It does not run JavaScript, so tags added in the browser are not seen.
 
+Headgrade reports a possible app shell when it finds a JavaScript script, an empty app container such as `#app` or `#root`, and at most ten readable words. This check does not affect the score. [Google's JavaScript SEO guide](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics)
+
 ## AI crawlers
 
 Headgrade reports which AI crawlers robots.txt allows. This never affects the score, because blocking them is a choice.
