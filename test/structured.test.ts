@@ -74,7 +74,7 @@ test("article dates: detects future calendar dates and explicit instants", () =>
   assert.equal(articleFinding({
     ...article,
     "@type": "BlogPosting",
-    datePublished: "2026-06-16",
+    datePublished: "2026-06-17",
   })?.message, "datePublished is in the future");
   assert.equal(articleFinding({
     ...article,
@@ -88,5 +88,19 @@ test("article dates: compares times with explicit offsets", () => {
     ...article,
     datePublished: "2026-06-15T09:00:00Z",
     dateModified: "2026-06-15T10:00:00+02:00",
+  })?.message, "dateModified is earlier than datePublished");
+});
+
+test("article dates: allows for time zones ahead of UTC and values of different precision", () => {
+  assert.equal(articleFinding({ ...article, datePublished: "2026-06-16" }), undefined);
+  assert.equal(articleFinding({
+    ...article,
+    datePublished: "2026-06-10",
+    dateModified: "2026-06-09T23:00:00-05:00",
+  }), undefined);
+  assert.equal(articleFinding({
+    ...article,
+    datePublished: "2026-06-10",
+    dateModified: "2026-06-09",
   })?.message, "dateModified is earlier than datePublished");
 });

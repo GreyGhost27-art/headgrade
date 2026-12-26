@@ -37,7 +37,8 @@ function articleDate(value: unknown): ArticleDate | undefined {
 
 function articleDateProblems(node: Node, now: Date): string[] {
   const problems: string[] = [];
-  const today = now.toISOString().slice(0, 10);
+  // A date without a time zone is only in the future once it is past today everywhere (UTC+14).
+  const today = new Date(now.getTime() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const read = (key: "datePublished" | "dateModified") => {
     const value = node[key];
     if (value === undefined) {
@@ -53,9 +54,10 @@ function articleDateProblems(node: Node, now: Date): string[] {
   };
   const published = read("datePublished");
   const modified = read("dateModified");
-  if (published && modified) {
+  // Values of different precision can differ by a day without being wrong.
+  if (published && modified && published.precision === modified.precision) {
     const earlier =
-      published.precision !== "date" && modified.precision === published.precision
+      published.precision !== "date" && modified.precision !== "date"
         ? modified.timestamp < published.timestamp
         : modified.day < published.day;
     if (earlier) problems.push("dateModified is earlier than datePublished");
