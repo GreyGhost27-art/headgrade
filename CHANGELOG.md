@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1
+
+- Grey Labs is now named as the copyright owner.
+- A commercial license costs US$10 a month per business. See [COMMERCIAL.md](COMMERCIAL.md).
+- The Apache License 2.0 text moved to `licenses/`. It covers contributions from other people.
+
 ## 2.0.0
 
 ### License change

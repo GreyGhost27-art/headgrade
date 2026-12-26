@@ -1,6 +1,6 @@
 {
   "name": "headgrade",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Grade any page's meta tags, link previews, structured data and AI crawler access from the command line.",
   "keywords": [
     "seo",
@@ -13,7 +13,7 @@
     "github-action"
   ],
   "license": "PolyForm-Noncommercial-1.0.0",
-  "author": "Grey (https://github.com/GreyGhost27-art)",
+  "author": "Grey Labs (https://greylabs.space)",
   "homepage": "https://github.com/GreyGhost27-art/headgrade#readme",
   "bugs": "https://github.com/GreyGhost27-art/headgrade/issues",
   "repository": {
@@ -28,7 +28,7 @@
     "build/src",
     "NOTICE",
     "COMMERCIAL.md",
-    "LICENSE-APACHE"
+    "licenses"
   ],
   "engines": {
     "node": ">=20.19.0"

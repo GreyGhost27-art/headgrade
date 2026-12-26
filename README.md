@@ -143,5 +143,3 @@ Made by [Grey Labs](https://greylabs.space) R&D.
 **Free for noncommercial use. Commercial use needs a paid license.** That includes using Headgrade inside a business, for client work, or in a paid product or service. See [Commercial use](COMMERCIAL.md).
 
 Headgrade uses the [PolyForm Noncommercial License 1.0.0](LICENSE). If you share copies, include the license and the notices in [NOTICE](NOTICE).
-
-Version 1.0.0 was released under the [Apache License 2.0](LICENSE-APACHE) and stays available under those terms.
