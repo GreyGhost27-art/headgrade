@@ -36,3 +36,57 @@ for (const [name, html, syntax, shape] of cases) {
     assert.equal(findings.get("json-ld-type")?.status, shape);
   });
 }
+
+const article = { "@context": context, "@type": "Article" };
+const now = new Date("2026-06-15T12:00:00Z");
+const articleFinding = (body: unknown) =>
+  checkStructured(parsePage(script(body)), now).find((finding) => finding.id === "article-dates");
+
+test("article dates: reports missing publication in a graph without affecting the score", () => {
+  const finding = articleFinding({
+    "@context": context,
+    "@graph": [{ "@type": ["Thing", "https://schema.org/NewsArticle"] }],
+  });
+  assert.equal(finding?.message, "Missing datePublished");
+  assert.equal(finding?.status, "info");
+  assert.equal(finding?.weight, 0);
+});
+
+test("article dates: accepts valid publication, optional modification and unrelated items", () => {
+  assert.equal(articleFinding({ ...article, datePublished: "2024-02-29" }), undefined);
+  assert.equal(articleFinding({
+    ...article,
+    datePublished: "2026-06-15",
+    dateModified: "2026-06-15T00:15:00+10:00",
+  }), undefined);
+  assert.equal(articleFinding(good), undefined);
+});
+
+test("article dates: rejects impossible dates and times", () => {
+  assert.equal(articleFinding({
+    ...article,
+    datePublished: "2026-02-30",
+    dateModified: "2026-06-15T25:00:00Z",
+  })?.message, "datePublished is not a valid date. dateModified is not a valid date");
+});
+
+test("article dates: detects future calendar dates and explicit instants", () => {
+  assert.equal(articleFinding({
+    ...article,
+    "@type": "BlogPosting",
+    datePublished: "2026-06-16",
+  })?.message, "datePublished is in the future");
+  assert.equal(articleFinding({
+    ...article,
+    datePublished: "2026-06-15",
+    dateModified: "2026-06-15T09:00:00-04:00",
+  })?.message, "dateModified is in the future");
+});
+
+test("article dates: compares times with explicit offsets", () => {
+  assert.equal(articleFinding({
+    ...article,
+    datePublished: "2026-06-15T09:00:00Z",
+    dateModified: "2026-06-15T10:00:00+02:00",
+  })?.message, "dateModified is earlier than datePublished");
+});
