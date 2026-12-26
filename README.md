@@ -116,6 +116,8 @@ The link preview is an approximation. Each app draws its own. For a local file, 
 
 Headgrade reads the HTML the server sends. It does not run JavaScript, so tags added in the browser are not seen.
 
+Headgrade lists [Apple touch icons](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html) used for Home Screen shortcuts. Devices may also find `/apple-touch-icon.png` without a link. This check does not affect the score.
+
 Headgrade reports a possible app shell when it finds a JavaScript script, an empty app container such as `#app` or `#root`, and at most ten readable words. This check does not affect the score. [Google's JavaScript SEO guide](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics)
 
 ## AI crawlers

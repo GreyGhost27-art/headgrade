@@ -153,6 +153,11 @@ function h1({ h1s }: Page): Result {
   return ["pass", "One H1 heading"];
 }
 
+function appleTouchIcon({ appleTouchIcons }: Page): Result {
+  if (appleTouchIcons.length) return ["info", `Apple touch icon: ${appleTouchIcons.join(", ")}`];
+  return ["info", "No Apple touch icon link (devices may still find /apple-touch-icon.png at the site root)"];
+}
+
 function favicon({ icons }: Page): Result {
   const filled = icons.filter(Boolean);
   if (filled.length === 0) {
@@ -249,6 +254,7 @@ const RULES: [id: string, weight: number, check: (page: Page, source: Source) =>
   ["viewport", 10, viewport],
   ["h1", 10, h1],
   ["favicon", 5, favicon],
+  ["apple-touch-icon", 0, appleTouchIcon],
   ["indexable", 30, indexable],
   ["snippet", 0, snippet],
   ["app-shell", 0, appShell],

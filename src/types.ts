@@ -21,6 +21,7 @@ export interface Page {
   canonicals: string[];
   alternates: { lang: string; href: string }[];
   icons: string[];
+  appleTouchIcons: string[];
   h1s: string[];
   /** Text of each JSON-LD script. */
   jsonLd: string[];
