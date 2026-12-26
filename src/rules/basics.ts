@@ -165,6 +165,9 @@ function favicon({ icons }: Page): Result {
   return ["pass", "Favicon is set"];
 }
 
+// Robots directives that take a value, so they are not mistaken for a crawler name.
+const DIRECTIVES = /^(max-snippet|max-image-preview|max-video-preview|unavailable_after)$/i;
+
 function indexable({ meta }: Page, { robotsHeader }: Source): Result {
   const blocks = (text: string) => /(^|[\s,])(noindex|none)(?=$|[\s,])/i.test(text);
   // A header can address one crawler ("otherbot: noindex"), so only count
@@ -172,8 +175,7 @@ function indexable({ meta }: Page, { robotsHeader }: Source): Result {
   let scope = "";
   const header = (robotsHeader ?? "").split(",").some((part) => {
     const match = /^\s*([\w-]+)\s*:\s*(.*)$/.exec(part);
-    const known = /^(max-snippet|max-image-preview|max-video-preview|unavailable_after)$/i;
-    if (match && !known.test(match[1]!)) {
+    if (match && !DIRECTIVES.test(match[1]!)) {
       scope = match[1]!.toLowerCase();
       part = match[2]!;
     }
@@ -198,7 +200,7 @@ function snippet({ meta }: Page, { robotsHeader }: Source): Result | undefined {
     for (const part of header.split(",")) {
       const token = part.trim().toLowerCase();
       const scoped = /^([a-z][a-z0-9_-]*):\s*(.+)$/.exec(token);
-      if (scoped && !token.startsWith("max-snippet:")) {
+      if (scoped && !DIRECTIVES.test(scoped[1]!)) {
         scope = scoped[1] ?? "";
         if (scope === "googlebot") values.push(scoped[2] ?? "");
       } else if (!scope || scope === "googlebot") values.push(token);
@@ -207,17 +209,17 @@ function snippet({ meta }: Page, { robotsHeader }: Source): Result | undefined {
   const directives = values.flatMap((v) =>
     v.toLowerCase().split(",").map((t) => t.trim()),
   );
-  if (directives.includes("nosnippet") || directives.includes("max-snippet:0")) {
+  const limits = directives.flatMap((d) => /^max-snippet\s*:\s*(\d+)$/.exec(d)?.[1] ?? []).map(Number);
+  // Google applies the most restrictive rule.
+  const max = Math.min(...limits);
+  if (directives.includes("nosnippet") || max === 0) {
     return [
       "info",
       "Snippet limits: nosnippet means search results show no text snippet for this page, which also limits AI Overviews and AI Mode.",
       "Remove nosnippet if a snippet is wanted.",
     ];
   }
-  const max = directives
-    .map((d) => /^max-snippet:(\d+)$/.exec(d)?.[1])
-    .find(Boolean);
-  if (max) {
+  if (limits.length > 0) {
     return [
       "info",
       "Snippet limits: max-snippet:" + max + " caps the text snippet at " + max + " characters, which also limits AI Overviews and AI Mode.",

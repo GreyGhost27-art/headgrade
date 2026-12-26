@@ -126,6 +126,7 @@ Headgrade reports which AI crawlers robots.txt allows. This never affects the sc
 |---|---|---|
 | AI search | OAI-SearchBot, Claude-SearchBot, PerplexityBot | [OpenAI](https://developers.openai.com/api/docs/bots), [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler), [Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) |
 | AI training | GPTBot, ClaudeBot, Google-Extended | [OpenAI](https://developers.openai.com/api/docs/bots), [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler), [Google](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers) |
+| AI user requests | ChatGPT-User, Claude-User, Perplexity-User | [OpenAI](https://developers.openai.com/api/docs/bots), [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler), [Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) |
 
 Google-Extended also covers some uses of your content in Gemini answers. It does not affect Google Search.
 

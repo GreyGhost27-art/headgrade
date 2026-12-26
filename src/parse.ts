@@ -2,7 +2,7 @@ import { Parser } from "htmlparser2";
 import type { Page } from "./types.js";
 
 const clean = (text: string) => text.replace(/\s+/g, " ").trim();
-const nonContent = new Set(["head", "title", "script", "style", "template", "svg"]);
+const nonContent = new Set(["head", "title", "script", "style", "template", "svg", "noscript"]);
 const blocks = new Set([
   "article", "br", "div", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "li", "main",
   "nav", "p", "section", "td", "th",

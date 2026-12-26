@@ -63,6 +63,23 @@ test("app-shell: short static pages, server-rendered apps and pages with readabl
   }
 });
 
+test("app-shell: ignores a noscript message", () => {
+  const h1 = `<noscript>We're sorry but this app doesn't work properly without JavaScript enabled. Please enable it.</noscript>
+    <div id="app"></div><script src="./app.js"></script>`;
+  assert.match(check({ h1 }).find((item) => item.id === "app-shell")?.message ?? "", /with 0 readable words/);
+});
+
+test("snippet: reads every header form, uses the lowest limit and ignores other crawlers", () => {
+  const snippet = (robotsHeader?: string, extra = "") =>
+    check({ extra }, { robotsHeader }).find((item) => item.id === "snippet")?.message;
+  assert.match(snippet("max-image-preview:large, max-snippet:50") ?? "", /max-snippet:50 /);
+  assert.match(snippet("unavailable_after: 25 Jun 2030 15:00:00 PST, nosnippet") ?? "", /nosnippet/);
+  assert.match(snippet("max-snippet: 50") ?? "", /max-snippet:50 /);
+  assert.match(snippet(undefined, '<meta name="robots" content="max-snippet:200, max-snippet: 20">') ?? "", /max-snippet:20 /);
+  assert.equal(snippet("otherbot: nosnippet"), undefined);
+  assert.equal(snippet("max-snippet:-1"), undefined);
+});
+
 test("app-shell: recognizes an inline script and an empty mount", () => {
   const finding = check({ h1: '<main id="app"></main><script>loadApp()</script>' })
     .find((item) => item.id === "app-shell");
@@ -87,7 +104,8 @@ const cases: [string, string, Status, Partial<typeof GOOD>, Partial<Source>?][] 
   ["non-web canonical", "canonical", "fail", { canonical: '<link rel="canonical" href="mailto:a@example.com">' }],
   ["canonical in a local file", "canonical", "pass", {}, { url: undefined }],
   ["nosnippet meta", "snippet", "info", { extra: '<meta name="robots" content="nosnippet">' }],
-  ["max-snippet header", "snippet", "info", {}, { robotsHeader: "max-snippet:50" }],  ["missing language", "lang", "warn", { lang: "" }],
+  ["max-snippet header", "snippet", "info", {}, { robotsHeader: "max-snippet:50" }],
+  ["missing language", "lang", "warn", { lang: "" }],
   ["invalid language", "lang", "warn", { lang: ' lang="en_US"' }],
   ["regional language and x-default", "hreflang", "pass", { extra: '<link rel="ALTERNATE" hreflang="fr-CA" href="https://example.ca/"><link rel="alternate" hreflang="x-default" href="https://example.com/">' }],
   ["invalid alternate language", "hreflang", "warn", { extra: '<link rel="alternate" hreflang="en_US" href="https://example.com/">' }],
