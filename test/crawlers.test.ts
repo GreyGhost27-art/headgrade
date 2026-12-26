@@ -75,3 +75,15 @@ test("blocking Googlebot fails, and an unreadable robots.txt warns", () => {
   assert.equal(down.get("googlebot")?.status, "warn");
   assert.equal(down.has("ai-search"), false);
 });
+
+
+test("AI user-request agents are shown as info", () => {
+  const found = check({
+    state: "found",
+    text: "User-agent: ChatGPT-User\nDisallow: /",
+  });
+  assert.equal(found.get("ai-user")?.status, "info");
+  assert.equal(found.get("ai-user")?.weight, 0);
+  assert.match(found.get("ai-user")!.message, /blocked: ChatGPT-User/);
+  assert.match(found.get("ai-user")!.message, /when a user asks/);
+});
