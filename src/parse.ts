@@ -20,6 +20,7 @@ export function parsePage(html: string): Page {
     canonicals: [],
     alternates: [],
     icons: [],
+    appleTouchIcons: [],
     h1s: [],
     jsonLd: [],
   };
@@ -99,6 +100,9 @@ export function parsePage(html: string): Page {
           }
           if (rels.includes("alternate") && attrs.hreflang !== undefined) {
             page.alternates.push({ lang: attrs.hreflang.trim(), href: (attrs.href ?? "").trim() });
+          }
+          if (rels.includes("apple-touch-icon") && attrs.href?.trim()) {
+            page.appleTouchIcons.push(attrs.href.trim());
           }
           if (rels.includes("icon")) {
             page.icons.push((attrs.href ?? "").trim());

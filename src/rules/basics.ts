@@ -135,6 +135,11 @@ function viewport({ meta }: Page): Result {
   if (/user-scalable\s*=\s*(no|0)\b/i.test(text)) {
     return ["warn", "Viewport blocks zooming", "Remove user-scalable=no."];
   }
+  // https://www.w3.org/WAI/standards-guidelines/act/rules/b4f0c3/
+  const scale = /(?:^|[,;\s])maximum-scale\s*=\s*(\d+(?:\.\d*)?|\.\d+)(?=$|[,;\s])/i.exec(text);
+  if (scale && Number(scale[1]) < 2) {
+    return ["warn", "Viewport limits zooming", "Remove maximum-scale to allow zooming."];
+  }
   return ["pass", "Mobile viewport is set"];
 }
 
@@ -151,6 +156,11 @@ function h1({ h1s }: Page): Result {
     ];
   }
   return ["pass", "One H1 heading"];
+}
+
+function appleTouchIcon({ appleTouchIcons }: Page): Result {
+  if (appleTouchIcons.length) return ["info", `Apple touch icon: ${appleTouchIcons.join(", ")}`];
+  return ["info", "No Apple touch icon link (devices may still find /apple-touch-icon.png at the site root)"];
 }
 
 function favicon({ icons }: Page): Result {
@@ -254,6 +264,7 @@ const RULES: [id: string, weight: number, check: (page: Page, source: Source) =>
   ["viewport", 10, viewport],
   ["h1", 10, h1],
   ["favicon", 5, favicon],
+  ["apple-touch-icon", 0, appleTouchIcon],
   ["indexable", 30, indexable],
   ["snippet", 0, snippet],
   ["meta-refresh", 0, metaRefresh],

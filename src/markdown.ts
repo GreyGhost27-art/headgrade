@@ -26,6 +26,7 @@ function code(text: string): string {
 
 export function markdown(label: string, points: number, findings: Finding[]): string {
   const lines = [`## Headgrade: ${points}/100`, "", code(label)];
+  if (findings.length === 0) lines.push("", "No problems found.");
   let group = "";
   for (const finding of findings) {
     if (finding.group !== group) {

@@ -30,9 +30,9 @@ function check(parts: Partial<typeof GOOD> = {}, source: Partial<Source> = {}) {
   });
 }
 
-test("a good page passes everything and scores 100", () => {
+test("a good page passes all scored checks and scores 100", () => {
   const findings = check();
-  assert.deepEqual(findings.filter((f) => f.status !== "pass"), []);
+  assert.deepEqual(findings.filter((f) => f.id !== "apple-touch-icon" && f.status !== "pass"), []);
   assert.equal(score(findings), 100);
 });
 
@@ -170,6 +170,33 @@ test("score gives half points for a warning and ignores info", () => {
 test("page text cannot send terminal escape codes", () => {
   const findings = check({ canonical: '<link rel="canonical" href="\u001b[2Jbad\u0007">' });
   assert.doesNotMatch(report("x\u001b]0;hi\u0007", 1, findings, painter(false)), /[\u001b\u0007]/);
+});
+
+test("Apple touch icons are informational and distinct from favicons", () => {
+  const missing = check().find(f => f.id === "apple-touch-icon");
+  assert.equal(missing?.status, "info");
+  assert.equal(missing?.weight, 0);
+  assert.match(missing?.message ?? "", /apple-touch-icon\.png/);
+  const extra = '<link rel="APPLE-TOUCH-ICON" href=" /small.png "><link rel="apple-touch-icon" href="/large.png">';
+  const found = check({ extra }).find(f => f.id === "apple-touch-icon");
+  assert.equal(found?.status, "info");
+  assert.match(found?.message ?? "", /small\.png.*large\.png/);
+  assert.equal(score(check({ extra })), score(check()));
+});
+
+test("viewport warns only for a numeric maximum-scale below two", () => {
+  for (const value of ["0", ".5", "1", "1.0", "1.99", "2", "5", "-1", "1px", ""]) {
+    const viewport = `<meta name="viewport" content="width=device-width, Maximum-Scale = ${value}">`;
+    const result = check({ viewport }).find(f => f.id === "viewport");
+    assert.ok(result);
+    assert.equal(result.weight, 10);
+    if (["0", ".5", "1", "1.0", "1.99"].includes(value)) {
+      assert.equal(result.status, "warn", value);
+      assert.match(result.fix ?? "", /maximum-scale/);
+    } else {
+      assert.equal(result.status, "pass", value);
+    }
+  }
 });
 
 test("meta refresh reports a destination without changing the score", () => {

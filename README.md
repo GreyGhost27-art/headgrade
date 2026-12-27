@@ -30,6 +30,7 @@ headgrade --min-score 80 https://example.com
 |---|---|
 | `--json` | Print the result as JSON |
 | `--markdown` | Print the result as Markdown, for a pull request comment or an issue |
+| `--problems` | Show only warnings and failures in text or Markdown. The score still uses all findings. |
 | `--min-score N` | Exit with code 1 if the score is below N |
 | `--timeout N` | Stop each request after N seconds (default 15, up to 3600) |
 | `--batch` | Check pages from standard input, [without using the network](#batch-mode) |
@@ -115,6 +116,8 @@ For JSON-LD articles, Headgrade reports missing publication dates, invalid or fu
 The link preview is an approximation. Each app draws its own. For a local file, the preview image is not loaded.
 
 Headgrade reads the HTML the server sends. It does not run JavaScript, so tags added in the browser are not seen.
+
+Headgrade lists [Apple touch icons](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html) used for Home Screen shortcuts. Devices may also find `/apple-touch-icon.png` without a link. This check does not affect the score.
 
 Headgrade shows the destination of [meta refresh redirects](https://developers.google.com/search/docs/crawling-indexing/301-redirects) without following them. The score applies to the original page.
 

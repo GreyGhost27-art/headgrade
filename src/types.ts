@@ -22,6 +22,7 @@ export interface Page {
   alternates: { lang: string; href: string }[];
   refreshUrl?: string;
   icons: string[];
+  appleTouchIcons: string[];
   h1s: string[];
   /** Text of each JSON-LD script. */
   jsonLd: string[];

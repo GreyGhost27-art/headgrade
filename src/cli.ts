@@ -24,6 +24,7 @@ Usage
 Options
   --json         Print the result as JSON
   --markdown     Print the result as Markdown
+  --problems     Show only warnings and failures in text or Markdown
   --min-score N  Exit with code 1 if the score is below N (0 to 100)
   --timeout N    Stop each request after N seconds (default 15, up to 3600)
   --batch        Check pages from standard input, without using the network
@@ -74,6 +75,7 @@ async function main(): Promise<number> {
         version: { type: "boolean", short: "v" },
         json: { type: "boolean" },
         markdown: { type: "boolean" },
+        problems: { type: "boolean" },
         "min-score": { type: "string" },
         timeout: { type: "string" },
         batch: { type: "boolean" },
@@ -86,6 +88,10 @@ async function main(): Promise<number> {
     if (values.version) {
       process.stdout.write(`${version()}\n`);
       return 0;
+    }
+    if (values.problems && (values.json || values.batch)) {
+      process.stderr.write("headgrade: --problems cannot be used with --json or --batch\n");
+      return 2;
     }
     if (values.batch) {
       if (
@@ -155,6 +161,9 @@ async function main(): Promise<number> {
     ];
     const points = score(findings);
     const passed = minimum === undefined || points >= minimum;
+    const displayed = values.problems
+      ? findings.filter(({ status }) => status === "warn" || status === "fail")
+      : findings;
     if (values.json) {
       const result = {
         version: version(),
@@ -166,11 +175,11 @@ async function main(): Promise<number> {
       };
       process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     } else if (values.markdown) {
-      process.stdout.write(markdown(source.label, points, findings));
+      process.stdout.write(markdown(source.label, points, displayed));
     } else {
       const paint = painter(useColor());
-      const card = preview(page, source, image, paint);
-      process.stdout.write(report(source.label, points, findings, paint, card));
+      const card = values.problems ? [] : preview(page, source, image, paint);
+      process.stdout.write(report(source.label, points, displayed, paint, card));
     }
     if (!passed) {
       process.stderr.write(
