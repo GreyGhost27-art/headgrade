@@ -99,3 +99,37 @@ test("--markdown prints a Markdown report", () => {
   assert.equal(run("--markdown", "--json", good).status, 2);
   assert.match(run("--help").stdout, /--markdown/);
 });
+
+for (const format of [[], ["--markdown"]]) {
+  const name = format.length ? "Markdown" : "text";
+  test(`--problems filters ${name} findings without changing the score`, () => {
+    const { score } = JSON.parse(run("--json", poor).stdout);
+    const result = run("--problems", ...format, "--min-score", "100", poor);
+
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, new RegExp(`${score}/100`));
+    assert.match(result.stdout, /Title is 2 characters/);
+    assert.match(result.stdout, /No meta description/);
+    assert.doesNotMatch(result.stdout, /Page can be indexed/);
+    assert.doesNotMatch(result.stdout, /No problems found/);
+  });
+
+  test(`--problems reports no problems in ${name}`, () => {
+    const result = run("--problems", ...format, good);
+
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /100\/100/);
+    assert.match(result.stdout, /No problems found/);
+    assert.doesNotMatch(result.stdout, /Page can be indexed/);
+  });
+}
+
+test("--problems is listed in help and rejects JSON and batch modes", () => {
+  assert.match(run("--help").stdout, /--problems/);
+  for (const option of ["--json", "--batch"]) {
+    const result = run("--problems", option);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, new RegExp(`--problems.*${option}`));
+    assert.equal(result.stdout, "");
+  }
+});

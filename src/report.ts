@@ -31,6 +31,7 @@ export function report(
     `${paint(["bold", tone], `${points}/100`)}`,
     ...(card.length > 0 ? ["", ...card] : []),
   ];
+  if (findings.length === 0) lines.push("", "No problems found.");
   let group = "";
   for (const finding of findings) {
     if (finding.group !== group) {
