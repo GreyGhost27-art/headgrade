@@ -183,3 +183,18 @@ test("Apple touch icons are informational and distinct from favicons", () => {
   assert.match(found?.message ?? "", /small\.png.*large\.png/);
   assert.equal(score(check({ extra })), score(check()));
 });
+
+test("viewport warns only for a numeric maximum-scale below two", () => {
+  for (const value of ["0", ".5", "1", "1.0", "1.99", "2", "5", "-1", "1px", ""]) {
+    const viewport = `<meta name="viewport" content="width=device-width, Maximum-Scale = ${value}">`;
+    const result = check({ viewport }).find(f => f.id === "viewport");
+    assert.ok(result);
+    assert.equal(result.weight, 10);
+    if (["0", ".5", "1", "1.0", "1.99"].includes(value)) {
+      assert.equal(result.status, "warn", value);
+      assert.match(result.fix ?? "", /maximum-scale/);
+    } else {
+      assert.equal(result.status, "pass", value);
+    }
+  }
+});
