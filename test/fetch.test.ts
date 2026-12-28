@@ -82,7 +82,7 @@ test("rejects bad responses with a clear message", async () => {
 
 for (const [code, message] of [
   ["ENOTFOUND", "No site found at example.invalid. Check the spelling."],
-  ["ECONNREFUSED", "Could not connect to example.invalid:8080. Check that the server is running."],
+  ["ECONNREFUSED", "Could not connect to example.invalid:8080, or to a site it redirects to. Check that the server is running."],
   ["ECONNRESET", "Could not load http://example.invalid:8080/page: connection failed"],
 ]) {
   test(`explains a failed fetch with ${code}`, async (t) => {
@@ -94,6 +94,20 @@ for (const [code, message] of [
     await assert.rejects(loadUrl("http://example.invalid:8080/page"), { message });
   });
 }
+
+test("names the redirect target when that is the site that does not exist", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => {
+    const cause = Object.assign(new Error("getaddrinfo ENOTFOUND gone.invalid"), {
+      code: "ENOTFOUND",
+      hostname: "gone.invalid",
+    });
+    throw new TypeError("fetch failed", { cause });
+  });
+
+  await assert.rejects(loadUrl("http://example.invalid/"), {
+    message: "No site found at gone.invalid. Check the spelling.",
+  });
+});
 
 test("a missing file suggests adding https://", async () => {
   await assert.rejects(load("example.com"), /include https/);

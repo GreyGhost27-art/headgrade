@@ -56,12 +56,15 @@ async function download(
     if (name === "TimeoutError") {
       throw new LoadError(`${url} timed out after ${timeoutMs / 1000}s`);
     }
-    const code = (cause as NodeJS.ErrnoException | undefined)?.code;
+    // fetch follows redirects, so the host that failed may not be the one requested.
+    const { code, hostname } = (cause ?? {}) as { code?: string; hostname?: string };
     if (code === "ENOTFOUND") {
-      throw new LoadError(`No site found at ${new URL(url).hostname}. Check the spelling.`);
+      throw new LoadError(`No site found at ${hostname ?? new URL(url).hostname}. Check the spelling.`);
     }
     if (code === "ECONNREFUSED") {
-      throw new LoadError(`Could not connect to ${new URL(url).host}. Check that the server is running.`);
+      throw new LoadError(
+        `Could not connect to ${new URL(url).host}, or to a site it redirects to. Check that the server is running.`,
+      );
     }
     const reason = cause instanceof Error ? cause.message : message;
     throw new LoadError(`Could not load ${url}: ${reason || message}`);
