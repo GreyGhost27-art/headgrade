@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.2.0
+
+### Scores can change
+
+Pages whose viewport tag sets `maximum-scale` below 2 now get a warning, because it can stop people zooming in. Their score can drop by up to 5 points. If you use `--min-score`, check your pages before you upgrade.
+
+### New
+
+- **`--problems`:** shows only warnings and failures in text and Markdown reports. The score still uses every check.
+- **Apple touch icons:** lists the icons a page links to for Home Screen shortcuts, or says there are none. Information only.
+- **Meta refresh redirects:** shows where a page redirects to, without following it. Information only.
+- **Clearer connection errors:** explains when a site doesn't exist or refuses the connection.
+
+### Thank you
+
+- @IrisBud for the zoom, Apple touch icon and meta refresh checks
+- @ShahadatTest for `--problems` and clearer connection errors
+
 ## 2.1.0
 
 Four new checks. They are information only, so scores don't change.
