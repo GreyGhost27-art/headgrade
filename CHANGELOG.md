@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.3.0
+
+Four new checks. They are information only, so scores don't change.
+
+- **Hidden instructions to AI:** reports hidden text that reads like an instruction to an AI tool, such as "ignore previous instructions", with the element and line number. It finds common English phrases only.
+- **Draft AI training signal:** shows whether robots.txt has the `__usage_ai-training` group from an early IETF draft, and what it asks for
+
+### New options
+
+- `--soft-404` requests one random address on the site to see if missing pages return 404
+- `--check-firewall` requests the page using AI crawlers' names to see if a firewall may block them. It sends up to 26 extra requests, so use it on sites you own or manage.
+
+### Thank you
+
+- @Bredrick-Ju for all four checks
+
 ## 2.2.0
 
 ### Scores can change
