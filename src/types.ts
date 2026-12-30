@@ -72,3 +72,8 @@ export type SiteFile =
   | { state: "found"; text: string }
   | { state: "missing" }
   | { state: "unavailable"; reason: string };
+
+/** How the site answered a request for a page that does not exist. */
+export type MissingPage =
+  | { state: "answered"; status: number; redirect: string | undefined }
+  | { state: "unavailable"; reason: string };

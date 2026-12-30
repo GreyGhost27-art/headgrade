@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { imageSize } from "./image.js";
-import type { ImageResult, SiteFile, Source } from "./types.js";
+import type { ImageResult, MissingPage, SiteFile, Source } from "./types.js";
 
 export class LoadError extends Error {
   /** HTTP status, when the server answered with an error. */
@@ -28,6 +29,13 @@ interface Download {
   bytes: Buffer;
 }
 
+/** Send a request. The time limit covers the body as well as the headers. */
+const request = (url: string, accept: string, timeoutMs: number, userAgent = USER_AGENT) =>
+  fetch(url, {
+    headers: { "user-agent": userAgent, accept },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+
 async function download(
   url: string,
   accept: string,
@@ -35,11 +43,7 @@ async function download(
   expected?: { type: RegExp; name: string },
 ): Promise<Download> {
   try {
-    const response = await fetch(url, {
-      headers: { "user-agent": userAgent, accept },
-      // Covers the body as well as the headers.
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    const response = await request(url, accept, timeoutMs, userAgent);
     const type = response.headers.get("content-type") ?? "";
     if (!response.ok) {
       await response.body?.cancel();
@@ -53,23 +57,27 @@ async function download(
     return { url: response.url, type, headers: response.headers, bytes };
   } catch (error) {
     if (error instanceof LoadError) throw error;
-    const { name, message, cause } = error as Error;
-    if (name === "TimeoutError") {
-      throw new LoadError(`${url} timed out after ${timeoutMs / 1000}s`);
-    }
-    // fetch follows redirects, so the host that failed may not be the one requested.
-    const { code, hostname } = (cause ?? {}) as { code?: string; hostname?: string };
-    if (code === "ENOTFOUND") {
-      throw new LoadError(`No site found at ${hostname ?? new URL(url).hostname}. Check the spelling.`);
-    }
-    if (code === "ECONNREFUSED") {
-      throw new LoadError(
-        `Could not connect to ${new URL(url).host}, or to a site it redirects to. Check that the server is running.`,
-      );
-    }
-    const reason = cause instanceof Error ? cause.message : message;
-    throw new LoadError(`Could not load ${url}: ${reason || message}`);
+    throw explain(error as Error, url, timeoutMs);
   }
+}
+
+/** Turn a failed request into a message for the user. */
+function explain({ name, message, cause }: Error, url: string, timeoutMs: number): LoadError {
+  if (name === "TimeoutError") {
+    return new LoadError(`${url} timed out after ${timeoutMs / 1000}s`);
+  }
+  // fetch follows redirects, so the host that failed may not be the one requested.
+  const { code, hostname } = (cause ?? {}) as { code?: string; hostname?: string };
+  if (code === "ENOTFOUND") {
+    return new LoadError(`No site found at ${hostname ?? new URL(url).hostname}. Check the spelling.`);
+  }
+  if (code === "ECONNREFUSED") {
+    return new LoadError(
+      `Could not connect to ${new URL(url).host}, or to a site it redirects to. Check that the server is running.`,
+    );
+  }
+  const reason = cause instanceof Error ? cause.message : message;
+  return new LoadError(`Could not load ${url}: ${reason || message}`);
 }
 
 export async function loadUrl(
@@ -126,6 +134,26 @@ export async function loadSiteFile(
     return status && status >= 400 && status < 500 && status !== 429
       ? { state: "missing" }
       : { state: "unavailable", reason: message };
+  }
+}
+
+/** Request a random address on the page's site, to see how it answers for a missing page. */
+export async function loadMissingPage(
+  pageUrl: string,
+  { timeoutMs = 15_000 }: LoadOptions = {},
+): Promise<MissingPage> {
+  const url = new URL(`/headgrade-${randomUUID()}`, pageUrl).href;
+  try {
+    const response = await request(url, "text/html,*/*;q=0.8", timeoutMs);
+    // Only the status matters, so do not download the page.
+    await response.body?.cancel();
+    return {
+      state: "answered",
+      status: response.status,
+      redirect: response.redirected ? response.url : undefined,
+    };
+  } catch (error) {
+    return { state: "unavailable", reason: explain(error as Error, url, timeoutMs).message };
   }
 }
 

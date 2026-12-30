@@ -1,5 +1,5 @@
 import { isAllowed, parseRobots, type Robots } from "../robots.js";
-import type { Finding, SiteFile } from "../types.js";
+import type { Finding, MissingPage, SiteFile } from "../types.js";
 
 // Purposes are from each company's own crawler documentation.
 const SEARCH = ["OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"];
@@ -106,4 +106,26 @@ export function checkCrawlers(
     }[llmsFile.state],
   });
   return findings;
+}
+
+/** https://developers.google.com/search/docs/crawling-indexing/troubleshoot-crawling-errors#soft-404-errors */
+export function checkSoft404(page: MissingPage): Finding {
+  const info = { id: "soft-404", group: "Crawlers", status: "info" as const, weight: 0 };
+  if (page.state === "unavailable") {
+    return { ...info, message: `Soft 404 check was inconclusive: ${page.reason}` };
+  }
+  const { status, redirect } = page;
+  const answer = redirect ? `redirects to ${redirect}, which returns HTTP ${status}` : `returns HTTP ${status}`;
+  if (status === 404 || status === 410) {
+    return { ...info, message: `A page that does not exist ${answer}` };
+  }
+  // A firewall, rate limit or server error does not show how missing pages are handled.
+  if (status >= 400) {
+    return { ...info, message: `Soft 404 check was inconclusive: a random address ${answer}` };
+  }
+  return {
+    ...info,
+    message: `Possible soft 404: a page that does not exist ${answer}`,
+    fix: "Return 404 or 410 for addresses that do not exist, not a normal page or a redirect to one.",
+  };
 }

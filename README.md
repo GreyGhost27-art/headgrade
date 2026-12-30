@@ -15,7 +15,7 @@ npx headgrade https://example.com
 
 Free for noncommercial use. [Commercial use](COMMERCIAL.md) needs a paid license.
 
-You need Node 20.19 or newer. Nothing is sent anywhere except requests to the page you check, its preview image, and its site's robots.txt and llms.txt. `--check-firewall` requests the page several more times.
+You need Node 20.19 or newer. Nothing is sent anywhere except requests to the page you check, its preview image, and its site's robots.txt and llms.txt. `--soft-404` adds one request to a random address on the site. `--check-firewall` requests the page several more times.
 
 ## Usage
 
@@ -33,6 +33,7 @@ headgrade --min-score 80 https://example.com
 | `--problems` | Show only warnings and failures in text or Markdown. The score still uses all findings. |
 | `--min-score N` | Exit with code 1 if the score is below N |
 | `--timeout N` | Stop each request after N seconds (default 15, up to 3600) |
+| `--soft-404` | Request one random address on the site to [see if missing pages return 404](#soft-404s). Needs a URL. |
 | `--check-firewall` | Request the page using AI crawlers' names, to [see if a firewall may block them](#firewall-check). Needs a URL. |
 | `--batch` | Check pages from standard input, [without using the network](#batch-mode) |
 
@@ -125,6 +126,18 @@ Headgrade shows the destination of [meta refresh redirects](https://developers.g
 Headgrade reports a possible app shell when it finds a JavaScript script, an empty app container such as `#app` or `#root`, and at most ten readable words. This check does not affect the score. [Google's JavaScript SEO guide](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics)
 
 Headgrade reports [hidden text](https://developers.google.com/search/docs/essentials/spam-policies#hidden-text-and-links) that reads like an instruction to an AI tool, such as "ignore previous instructions", with the element and line number. It may come from a hacked site, a plugin or a comment. This check does not affect the score, and `--problems` does not show it. It looks for common English phrases in text hidden by the `hidden` attribute or an inline style, such as `display:none`. It does not read stylesheets, and it skips common screen reader classes, such as `sr-only`.
+
+## Soft 404s
+
+Some sites answer "OK" for pages that do not exist. Search engines call these [soft 404s](https://developers.google.com/search/docs/crawling-indexing/troubleshoot-crawling-errors#soft-404-errors). With `--soft-404`, Headgrade requests one random address on the site, follows any redirects, and looks at the final answer:
+
+| Final answer | Result |
+|---|---|
+| 404 or 410 | Missing pages are handled correctly |
+| Success, including after a redirect to the home page | Possible soft 404 |
+| Any other error, such as 403, 429 or 5xx, or no answer | Inconclusive |
+
+This check does not affect the score, and `--problems` does not show it.
 
 ## AI crawlers
 
